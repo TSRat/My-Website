@@ -21,6 +21,8 @@
     "datedJournalEvidence": true,
     "sourceReverseMapping": true,
     "guidedViewingExperiment": true,
+    "curatedExhibitions": true,
+    "comparativeViewingLab": true,
     "localFavorites": true,
     "localResearchNotes": true
   },

@@ -73,6 +73,32 @@ test("Delacroix source assets and generated Pages mirror are complete", async ()
   }
 });
 
+test("Painting Revolution links real archive records and cites each translated chronology row", async () => {
+  const [{ exhibition, exhibitionEvents, exhibitionSources }, { exhibitionCopy }, { works }, { timelineEventDetails }] = await Promise.all([
+    import("../sites/delacroix-archive/museum-data.js"),
+    import("../sites/delacroix-archive/exhibition-copy.js"),
+    import("../sites/delacroix-archive/data.js"),
+    import("../sites/delacroix-archive/research-content.js"),
+  ]);
+
+  assert.equal(works.find((work) => work.id === exhibition.workId)?.accession, "RF 129");
+  for (const eventId of [exhibition.eventId, exhibition.nextEventId]) {
+    assert.ok(timelineEventDetails.some((record) => record.id === eventId));
+    const event = exhibitionEvents[eventId];
+    for (const [language, copy] of Object.entries(exhibitionCopy)) {
+      const dates = copy[`${event.copyKey}Dates`];
+      assert.equal(dates.length, event.sources.length);
+      dates.forEach(({ date, detail }, index) => {
+        const source = exhibitionSources[event.sources[index]];
+        assert.ok(date && detail && source.label[language] && source.locator[language]);
+        assert.ok(exhibition.sourceIds.includes(event.sources[index]));
+      });
+    }
+  }
+  assert.deepEqual(Object.keys(exhibitionCopy), ["zh", "en", "fr"]);
+  assert.match(exhibitionSources["petit-palais-july"].url, /#page=9$/);
+});
+
 test("Delacroix bounded redesign keeps exact destinations, local privacy, and the archival visual grammar", async () => {
   const [html, app, css] = await Promise.all([
     readText("sites/delacroix-archive/index.html"),
