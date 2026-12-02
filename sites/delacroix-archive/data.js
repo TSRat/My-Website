@@ -149,7 +149,7 @@ export const ui = {
 export const home = {
   zh: {
     place: "1798—1863 · 巴黎",
-    title: "欧仁·\n德拉克洛瓦",
+    title: "欧仁·德拉克洛瓦",
     subtitle: "画家、作家，也是十九世纪法国最敏锐的观看者之一。",
     enter: "进入生平",
     caption: "欧仁·德拉克洛瓦，皮埃尔·珀蒂摄，1862年。",

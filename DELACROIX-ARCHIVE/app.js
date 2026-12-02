@@ -1,4 +1,4 @@
-import { home, lifeIntro, periods, sourceIntro, ui, works, worksIntro } from "./data.js";
+import { home, lifeIntro, periods, sourceIntro, ui, works } from "./data.js";
 import {
   biographyChapters,
   evidenceRefs,
@@ -16,6 +16,8 @@ import { exhibitionCopy } from "./exhibition-copy.js";
 import { comparisonHref, renderComparison, renderNotebooks, renderWriting } from "./studies.js";
 import { comparisonImages, comparisonPairs, studyUi } from "./studies-data.js";
 import { studyCopy } from "./study-copy.js";
+import { signaturePath, signatureViewBox } from "./signature.js";
+import { designCopy } from "./design-copy.js";
 
 const studioRoutes = ["life", "timeline", "journal", "sources"];
 const galleryRoutes = ["works", "work", "exhibition"];
@@ -40,6 +42,7 @@ const state = {
   labOverlay: false,
   labObservationOpen: false,
   comparisonMode: "colour",
+  comparisonSubmitTarget: null,
   saved: new Set(JSON.parse(localStorage.getItem("delacroix-saved") || "[]")),
   pendingSearchTarget: null,
 };
@@ -54,6 +57,11 @@ const searchInput = document.querySelector("#global-search");
 const searchResults = document.querySelector("#search-results");
 const imageDialog = document.querySelector("#image-dialog");
 let imageDialogOpener = null;
+const dialogImage = document.querySelector("#image-dialog-image");
+const imageDialogStatus = document.querySelector("#image-dialog-status");
+const imageDialogRetry = document.querySelector("#image-dialog-retry");
+let imageDialogRequest = 0;
+let imageDialogSource = "";
 
 function e(value = "") {
   return String(value)
@@ -110,8 +118,27 @@ function protectTextEnd(element) {
 
 function applyWidowProtection() {
   document
-    .querySelectorAll("h1, h2, h3, p, li, dd, figcaption, .study-dossier blockquote, .page-aside, .editor-note, .site-footer span, .source-usage a, .event-toggle strong, .period-button > span:last-child")
-    .forEach(protectTextEnd);
+    .querySelectorAll("h1, h2, h3, p, li, dd, figcaption, .study-dossier blockquote, .page-aside, .editor-note, .site-footer span, .source-usage a, .event-toggle strong, .period-button > span:last-child, .studio-nav a > span")
+    .forEach((element) => {
+      if (state.lang === "zh" && element.matches("p, .event-toggle strong, .study-dossier blockquote")) protectBookTitles(element);
+      protectTextEnd(element);
+    });
+}
+
+function protectBookTitles(element) {
+  for (const node of [...element.childNodes]) {
+    if (node.nodeType !== Node.TEXT_NODE || !node.nodeValue.includes("《")) continue;
+    const parts = node.nodeValue.split(/(《[^《》]{1,12}》)/u);
+    if (parts.length === 1) continue;
+    const nodes = parts.map((part, index) => {
+      if (index % 2 === 0) return document.createTextNode(part);
+      const title = document.createElement("span");
+      title.className = "no-widow";
+      title.textContent = part;
+      return title;
+    });
+    node.replaceWith(...nodes);
+  }
 }
 
 function localizedDate(value) {
@@ -308,32 +335,34 @@ function renderChrome() {
 function renderHome() {
   const h = home[state.lang];
   const m = museumUi[state.lang];
+  const [givenName, surname] = h.title.split("·");
+  const title = surname
+    ? `${e(givenName)}<span class="title-point">·</span>${e(surname)}`
+    : titleLines(h.title);
   return `
     <article class="page theme-home">
       <div class="page-shell hero">
         <div class="hero-identity">
           <p class="eyebrow">${e(h.place)}</p>
-          <h1 class="display-title">${titleLines(h.title)}</h1>
-          <div class="hero-signature" aria-label="Eugène Delacroix">Eug. Delacroix</div>
+          <h1 class="display-title">${title}</h1>
+          <svg class="hero-signature" viewBox="${signatureViewBox}" role="img" aria-label="Eug. Delacroix"><path d="${signaturePath}" fill="currentColor"/></svg>
         </div>
         <figure class="hero-portrait">
           <img src="./assets/pierre-petit-delacroix-1862.png" width="670" height="840" alt="${e(h.caption)}" />
           <figcaption>${e(m.portraitCredit)}</figcaption>
         </figure>
         <div class="hero-premise">
-          <div class="hero-actions"><a class="solid-button" href="#/life">${e(h.enter)}</a><a class="line-button hero-works" href="#/works">${e(m.viewWorks)}</a></div>
           <p class="lede">${e(h.subtitle)}</p>
+          <div class="hero-actions"><a class="solid-button" href="#/life">${e(h.enter)}</a><a class="line-button hero-works" href="#/works">${e(m.viewWorks)}</a></div>
         </div>
       </div>
       ${renderExhibitionInvitation()}
     </article>`;
 }
 
-function artworkCaption(work, keepMetadataTogether = false) {
-  const labels = [text(work.title), localizedDate(work.date), text(work.collection), work.accession].filter(Boolean).map(e);
-  return labels.map((label, index) => keepMetadataTogether && index > 0
-    ? `<span class="caption-field">${label}</span>`
-    : label).join(" · ");
+function artworkCaption(work) {
+  return [text(work.title), localizedDate(work.date), text(work.collection), work.accession]
+    .filter(Boolean).map(e).join(" · ");
 }
 
 function renderExhibitionInvitation() {
@@ -355,7 +384,7 @@ function renderStudioNav(route) {
   const m = museumUi[state.lang];
   const t = currentUI();
   return `<nav class="studio-nav" aria-label="${e(m.studioNav)}"><div>
-    ${studioRoutes.map((key) => `<a href="#/${key}" ${route === key ? 'aria-current="location"' : ""}>${e(t.nav[key])}</a>`).join("")}
+    ${[...studioRoutes, ...studyRoutes].map((key) => `<a href="#/${key}" ${route === key ? 'aria-current="location"' : ""}><span>${e(t.nav[key] || studyUi[state.lang][key])}</span></a>`).join("")}
   </div></nav>`;
 }
 
@@ -363,16 +392,19 @@ function renderStudio() {
   const m = museumUi[state.lang];
   const t = currentUI();
   const { studioDescriptions } = exhibitionCopy[state.lang];
-  const entries = [
-    ...studioRoutes.map((route, index) => [route, t.nav[route], studioDescriptions[index]]),
-    ...studyRoutes.map((route) => [route, studyUi[state.lang][route], studyCopy[state.lang][route + "Intro"]]),
-  ];
+  const copy = designCopy[state.lang];
+  const archives = studioRoutes.map((route, index) => [route, t.nav[route], studioDescriptions[index]]);
+  const studies = studyRoutes.map((route) => [route, studyUi[state.lang][route], studyCopy[state.lang][route + "Intro"]]);
+  const groups = [[copy.studioArchive, archives], [copy.studioStudies, studies]];
   return `<article class="page theme-life studio-index"><div class="page-shell">
-    <h1 class="page-title">${e(m.studio)}</h1>
+    <header class="room-intro"><h1 class="page-title">${e(m.studio)}</h1><p class="lede">${e(copy.studioIntro)}</p></header>
     <div class="studio-index-links reading-paper">
-      ${entries.map(([route, label, description]) => `<section>
-        <h2><a href="#/${route}">${e(label)} <span aria-hidden="true">→</span></a></h2>
-        <p>${e(description)}</p>
+      ${groups.map(([heading, entries]) => `<section class="studio-group">
+        <h2>${e(heading)}</h2>
+        <div class="studio-entries">${entries.map(([route, label, description]) => `<div>
+          <h3><a href="#/${route}">${e(label)} <span aria-hidden="true">→</span></a></h3>
+          <p>${e(description)}</p>
+        </div>`).join("")}</div>
       </section>`).join("")}
     </div>
   </div></article>`;
@@ -430,9 +462,8 @@ function renderMuseumLab() {
   const modes = [["colour", m.original], ["grayscale", m.grayscale]];
   return `<article class="page theme-work museum-lab">
     <div class="page-shell museum-page-shell">
-      <header class="exhibition-heading"><p class="eyebrow">${e(m.lab)} · ${e(text(work.title))}</p>
+      <header class="exhibition-heading"><p class="eyebrow">${e(m.lab)}</p>
         <h1 class="page-title">${e(copy.labHeading)}</h1>
-        <a class="line-button" href="#/compare">${e(studyUi[state.lang].compare)}</a>
       </header>
       <div class="museum-lab-layout">
         <figure class="museum-artwork lab-figure">
@@ -443,11 +474,16 @@ function renderMuseumLab() {
           <figcaption>${artworkCaption(work)}</figcaption>
         </figure>
         <div class="lab-station">
-          <fieldset class="lab-mode">
-            <legend>${e(m.imageMode)}</legend>
-            <div>${modes.map(([id, label]) => `<label><input type="radio" name="museum-lab-mode" value="${id}" ${state.labMode === id ? "checked" : ""}>${e(label)}</label>`).join("")}</div>
-          </fieldset>
-          <button class="lab-guide-toggle filter-button" type="button" data-lab-toggle aria-pressed="${state.labOverlay}" aria-controls="museum-lab-guide-text">${e(m.overlay)}</button>
+          <div class="lab-controls">
+            <fieldset class="lab-mode">
+              <legend>${e(m.imageMode)}</legend>
+              <div>${modes.map(([id, label]) => `<label><input type="radio" name="museum-lab-mode" value="${id}" ${state.labMode === id ? "checked" : ""}>${e(label)}</label>`).join("")}</div>
+            </fieldset>
+            <div class="lab-secondary-actions">
+              <button class="lab-guide-toggle filter-button" type="button" data-lab-toggle aria-pressed="${state.labOverlay}" aria-controls="museum-lab-guide-text">${e(m.overlay)}</button>
+              <a class="line-button" href="#/compare">${e(studyUi[state.lang].compare)}</a>
+            </div>
+          </div>
           <p id="museum-lab-guide-text" class="lab-guide-text" ${state.labOverlay ? "" : "hidden"}>${e(copy.overlayDescription)}</p>
           <p class="lab-method">${e(m.digitalImage)}</p>
           <section class="reading-paper lab-question">
@@ -599,7 +635,7 @@ function renderLife() {
 }
 
 function renderWorks() {
-  const intro = worksIntro[state.lang];
+  const m = museumUi[state.lang];
   const t = currentUI();
   const local = returningReaderCopy();
   const localWorks = works.filter((work) => state.saved.has(work.id) || workHasNote(work.id));
@@ -612,22 +648,22 @@ function renderWorks() {
     .map((category) => `<button class="filter-button" type="button" data-filter="${category}" aria-pressed="${category === state.workFilter}">${e(category === "all" ? t.all : t.categories[category])}</button>`)
     .join("");
   return `
-    <article class="page theme-work">
+    <article class="page theme-work gallery-page">
       <div class="page-shell">
-        <header class="page-intro">
-          <div><p class="eyebrow">${e(intro.eyebrow)}</p><h1 class="page-title">${e(intro.title)}</h1><p class="lede">${e(intro.lede)}</p></div>
-          <aside class="page-aside"><strong>${e(intro.asideTitle)}</strong>${e(intro.aside)}</aside>
+        <header class="room-intro">
+          <h1 class="page-title">${e(m.gallery)}</h1><p class="lede">${e(designCopy[state.lang].galleryIntro)}</p>
         </header>
-        <a class="gallery-exhibition-link" href="#/exhibition/${exhibition.id}">
-          <span class="eyebrow">${e(museumUi[state.lang].exhibition)}</span>
-          <strong>${e(exhibitionCopy[state.lang].title)}</strong><span aria-hidden="true">→</span>
-        </a>
         <div class="gallery-toolbar">
-          <div class="gallery-filters">
-            <div class="filter-list" role="group" aria-label="${e(t.nav.works)}">${categoryButtons}</div>
-            <div class="reader-filter"><span>${e(local.group)}</span><button class="filter-button" type="button" data-filter="local" aria-pressed="${state.workFilter === "local"}">${e(local.filter)} <strong>${localWorks.length}</strong></button></div>
+          <div class="filter-list" role="group" aria-label="${e(t.nav.works)}">
+            ${categoryButtons}
+            <button class="filter-button" type="button" data-filter="local" aria-pressed="${state.workFilter === "local"}">${e(local.filter)} <strong>${localWorks.length}</strong></button>
           </div>
-          <span class="result-count" aria-live="polite">${filtered.length} ${e(t.result)}</span>
+          <div class="gallery-toolbar-meta">
+            <span class="result-count" aria-live="polite">${filtered.length} ${e(t.result)}</span>
+            <a class="gallery-exhibition-link" href="#/exhibition/${exhibition.id}">
+              <span>${e(exhibitionCopy[state.lang].title)}</span><span aria-hidden="true">→</span>
+            </a>
+          </div>
         </div>
         ${filtered.length ? `<div class="gallery-grid">
           ${filtered.map((work, index) => {
@@ -635,8 +671,9 @@ function renderWorks() {
             const noted = workHasNote(work.id);
             return `<article class="work-card">
               <button type="button" data-work="${work.id}">
-                <div class="work-image-wrap"><img src="${work.image}" alt="${e(text(work.title))}" loading="lazy" /><span class="work-number">${String(index + 1).padStart(2, "0")}</span>${work.featured ? `<span class="work-tier">${e(t.masterwork)}</span>` : ""}</div>
-                <h2>${e(text(work.title))}</h2><p>${e(localizedDate(work.date))} · ${e(text(work.medium))}</p>
+                <h2>${e(text(work.title))}</h2>
+                <div class="work-image-wrap"><img src="${work.image}" alt="" ${index < 2 ? "" : 'loading="lazy"'} /></div>
+                <p>${e(localizedDate(work.date))} · ${e(text(work.medium))}</p>
                 ${saved || noted ? `<span class="work-local-states" aria-label="${e(local.states)}">${saved ? `<span>${e(local.saved)}</span>` : ""}${noted ? `<span>${e(local.noted)}</span>` : ""}</span>` : ""}
               </button>
             </article>`;
@@ -739,28 +776,30 @@ function renderCuratedChronology(record, headingTag) {
 function renderEventPanel(event, includePermalink = true, sectionHeadingTag = "h2") {
   const t = currentResearchUI();
   const curated = curatedEvent(event.id);
+  const chronology = curated ? renderCuratedChronology(curated, sectionHeadingTag) : "";
   const { before, why } = event.reading;
   return `<div class="event-panel" id="panel-${event.id}">
+    ${includePermalink ? "" : chronology}
     <div class="event-context-grid event-section">
       <section class="event-section" data-event-reading="before"><${sectionHeadingTag}>${e(t.beforeYouRead)}</${sectionHeadingTag}><p>${e(before)}</p></section>
       <section class="event-section event-importance" data-event-reading="why"><${sectionHeadingTag}>${e(t.whyItMatters)}</${sectionHeadingTag}><p>${e(why)}</p></section>
     </div>
-    ${curated ? renderCuratedChronology(curated, sectionHeadingTag) : ""}
+    ${includePermalink ? chronology : ""}
     ${renderTerms(event.terms, sectionHeadingTag)}
     ${event.workIds?.length ? `<section class="event-section"><${sectionHeadingTag}>${e(t.relatedWork)}</${sectionHeadingTag}>${renderWorkLinks(event.workIds)}</section>` : ""}
-    <section class="event-section"><${sectionHeadingTag}>${e(t.evidence)}</${sectionHeadingTag}>${renderEvidence(event.refs)}</section>
+    <section class="event-section" id="event-evidence-${event.id}"><${sectionHeadingTag}>${e(t.evidence)}</${sectionHeadingTag}>${renderEvidence(event.refs)}</section>
     ${includePermalink ? `<a class="event-permalink" href="#/timeline/${event.id}">${e(t.openEntry)} →</a>` : ""}
   </div>`;
 }
 
-function renderTimelineEvent(event, standalone = false) {
+function renderTimelineEvent(event) {
   const t = currentResearchUI();
-  const expanded = standalone || state.expandedEvent === event.id;
+  const expanded = state.expandedEvent === event.id;
   return `<article class="timeline-event" data-expanded="${expanded}">
-    <h3 class="timeline-event-heading"><button class="event-toggle" type="button" data-event="${event.id}" aria-expanded="${expanded}" aria-controls="panel-${event.id}" ${standalone ? "disabled" : ""}>
+    <h3 class="timeline-event-heading"><button class="event-toggle" type="button" data-event="${event.id}" aria-expanded="${expanded}" aria-controls="panel-${event.id}">
         <time>${e(event.date)}</time>
-        <span class="event-summary"><span class="event-action">${e(t.whatHappened)}</span><strong>${e(event.description)}</strong></span>
-        ${standalone ? "" : `<span class="event-expand">${e(expanded ? t.collapse : t.expand)} ${expanded ? "−" : "+"}</span>`}
+        <span class="event-summary"><strong>${e(event.description)}</strong></span>
+        <span class="event-expand">${e(expanded ? t.collapse : t.expand)} ${expanded ? "−" : "+"}</span>
       </button></h3>
     ${expanded ? renderEventPanel(event, true, "h4") : `<div id="panel-${event.id}" hidden></div>`}
   </article>`;
@@ -782,18 +821,22 @@ function renderTimeline(routeId) {
         <p class="timeline-direct-date">${e(event.date)}</p>
         <h1 class="page-title">${e(curated?.title || event.description)}</h1>
         ${curated ? `<p class="lede">${e(event.description)}</p>` : ""}
+        <button type="button" class="event-evidence-jump" data-event-evidence="${event.id}">${e(t.evidence)} <span aria-hidden="true">↓</span></button>
       </header>
       <section class="timeline-events timeline-events--direct" aria-label="${e(t.eventDossier)}">
         <article class="timeline-event" data-expanded="true">${renderEventPanel(event, false)}</article>
       </section>
     </div></article>`;
   }
-  const { studioTimelineTitle: title } = exhibitionCopy[state.lang];
+  const title = currentUI().nav.timeline;
   const events = eventRecordsForPeriod(selected.id);
-  return `<article class="page theme-life"><div class="page-shell">
-    <header class="timeline-header"><div><p class="eyebrow">${e(t.beginnerGuide)} · ${e(currentUI().nav.timeline)}</p><h1 class="page-title">${e(title)}</h1><p class="lede">${e(t.timelinePurpose)}</p></div><aside class="page-aside"><strong>${e(selected.years)}</strong>${e(p.label)}</aside></header>
-    <nav class="timeline-rail" aria-label="${e(currentUI().nav.timeline)}">${periodButtons(selected.id, "timeline")}</nav>
-    <div class="timeline-intro"><div><p class="period-kicker">${e(selected.years)} · ${e(p.label)}</p><h2 class="section-title">${e(p.title)}</h2><p class="period-summary">${e(p.summary)}</p></div><p class="timeline-instruction"><strong>${events.length} ${e(t.eventCount)}</strong>${e(t.directEntry)}</p></div>
+  return `<article class="page theme-life timeline-page"><div class="page-shell">
+    <header class="room-intro"><h1 class="page-title">${e(title)}</h1><p class="lede">${e(t.timelinePurpose)}</p></header>
+    <nav class="timeline-rail" aria-label="${e(title)}">${periodButtons(selected.id, "timeline")}</nav>
+    <div class="timeline-intro">
+      <h2 class="section-title">${e(p.label)}</h2>
+      <p class="period-summary">${e(p.summary)}</p>
+    </div>
     <section class="timeline-events" aria-live="polite">${events.map((event) => renderTimelineEvent(event)).join("")}</section>
   </div></article>`;
 }
@@ -897,6 +940,14 @@ function render({ control = null } = {}) {
     state.observeMode = "color";
     state.observeStep = "choose";
   } else if (route.page === "work") state.workReadingOpen = main.querySelector(".work-original-reading")?.open ?? false;
+  if (route.page === "timeline" && route.id && routeOpened) {
+    const event = getTimelineEvent(route.id);
+    if (event) {
+      state.timelinePeriod = event.periodId;
+      state.expandedEvent = event.id;
+      localStorage.setItem("delacroix-timeline-period", state.timelinePeriod);
+    }
+  }
   state.route = route.page;
   state.routeKey = nextRouteKey;
   setTheme(route.page);
@@ -914,7 +965,7 @@ function render({ control = null } = {}) {
   else if (route.page === "journal") main.innerHTML = renderJournal(route.id);
   else if (route.page === "sources") main.innerHTML = renderSources(route.id);
   else main.innerHTML = renderWork(route.id);
-  if (studioRoutes.includes(route.page)) main.insertAdjacentHTML("afterbegin", renderStudioNav(route.page));
+  if ([...studioRoutes, ...studyRoutes].includes(route.page)) main.insertAdjacentHTML("afterbegin", renderStudioNav(route.page));
   const pendingSearchTarget = state.pendingSearchTarget;
   state.pendingSearchTarget = null;
   bindPageEvents();
@@ -986,6 +1037,12 @@ function bindPageEvents() {
     analytics.track("timeline_event_toggled", { contentId: button.dataset.event, interactionSource: "timeline" });
     render({ control: `[data-event="${CSS.escape(button.dataset.event)}"]` });
   }));
+  main.querySelector("[data-event-evidence]")?.addEventListener("click", ({ currentTarget }) => {
+    const evidence = document.getElementById(`event-evidence-${currentTarget.dataset.eventEvidence}`);
+    evidence.tabIndex = -1;
+    evidence.focus({ preventScroll: true });
+    evidence.scrollIntoView({ block: "start", behavior: "auto" });
+  });
   document.querySelectorAll("[data-filter]").forEach((button) => button.addEventListener("click", () => {
     state.workFilter = button.dataset.filter;
     render({ control: `[data-filter="${CSS.escape(button.dataset.filter)}"]` });
@@ -1053,14 +1110,14 @@ function bindPageEvents() {
     const labels = studyUi[state.lang];
     showImageDialog(button, { title: labels.chantilly, src: img.src, alt: img.alt, caption: labels.chantillySource });
   });
-  document.querySelectorAll("img").forEach((img) => img.addEventListener("error", () => {
+  main.querySelectorAll("img").forEach((img) => img.addEventListener("error", () => {
     img.alt = currentUI().imageLoadError;
     img.closest("figure, .work-image-wrap")?.classList.add("image-failed");
   }, { once: true }));
 }
 
 function studyView() {
-  return { e, text, artworkCaption, lang: state.lang, museum: museumUi[state.lang] };
+  return { e, text, localizedDate, lang: state.lang, museum: museumUi[state.lang], design: designCopy[state.lang] };
 }
 
 function bindComparison() {
@@ -1075,7 +1132,30 @@ function bindComparison() {
   form.addEventListener("change", updateChoices);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (left.value !== right.value) window.location.hash = comparisonHref([left.value, right.value]);
+    const target = comparisonHref([left.value, right.value]);
+    if (left.value === right.value || target === window.location.hash) return;
+    state.comparisonSubmitTarget = target;
+    window.location.hash = target;
+  });
+  main.querySelectorAll(".comparison-frame").forEach((frame) => {
+    const image = frame.querySelector("img");
+    const fallback = frame.querySelector(".comparison-fallback");
+    const retry = fallback.querySelector("button");
+    const reveal = (loaded) => {
+      image.hidden = !loaded;
+      if (loaded && document.activeElement === retry) {
+        frame.closest("figure").querySelector(".study-image-button").focus({ preventScroll: true });
+      }
+      fallback.hidden = loaded;
+    };
+    image.addEventListener("load", () => reveal(true));
+    image.addEventListener("error", () => reveal(false));
+    retry.addEventListener("click", () => {
+      const src = image.getAttribute("src");
+      image.removeAttribute("src");
+      image.setAttribute("src", src);
+    });
+    if (image.complete && !image.naturalWidth) reveal(false);
   });
   const pair = main.querySelector("[data-comparison-display]");
   main.querySelectorAll('input[name="compare-image-mode"]').forEach((input) => input.addEventListener("change", () => {
@@ -1084,18 +1164,47 @@ function bindComparison() {
   }));
 }
 
+async function loadDialogImage() {
+  const request = ++imageDialogRequest;
+  const copy = designCopy[state.lang];
+  imageDialogStatus.hidden = false;
+  imageDialogStatus.textContent = copy.imageLoading;
+  imageDialogRetry.hidden = true;
+  dialogImage.hidden = true;
+  dialogImage.src = imageDialogSource;
+  try {
+    await dialogImage.decode();
+    if (request !== imageDialogRequest || !imageDialog.open) return;
+    dialogImage.hidden = false;
+    imageDialogStatus.hidden = true;
+  } catch {
+    if (request !== imageDialogRequest || !imageDialog.open) return;
+    imageDialogStatus.textContent = currentUI().imageLoadError;
+    imageDialogRetry.textContent = copy.retryImage;
+    imageDialogRetry.hidden = false;
+  }
+}
+
 function showImageDialog(button, { title, src, alt, caption }) {
   document.querySelector("#image-dialog-title").textContent = title;
-  const img = document.querySelector("#image-dialog-image");
-  img.src = src;
-  img.alt = alt;
+  dialogImage.alt = alt;
+  imageDialogSource = src;
   imageDialog.dataset.imageMode = button.closest("[data-comparison-display]")?.dataset.comparisonDisplay || "colour";
   document.querySelector("#image-dialog-caption").textContent = caption;
   imageDialogOpener = button;
   imageDialog.showModal();
+  loadDialogImage();
 }
 
+imageDialogRetry.addEventListener("click", () => {
+  imageDialog.querySelector(".icon-button").focus();
+  dialogImage.removeAttribute("src");
+  loadDialogImage();
+});
+
 imageDialog.addEventListener("close", () => {
+  imageDialogRequest++;
+  dialogImage.removeAttribute("src");
   if (imageDialogOpener?.isConnected) imageDialogOpener.focus({ preventScroll: true });
   imageDialogOpener = null;
 });
@@ -1264,7 +1373,11 @@ menuToggle.addEventListener("click", () => {
   if (open) requestAnimationFrame(() => nav.querySelector(".room-link")?.focus());
 });
 
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => {
+  const control = state.comparisonSubmitTarget === window.location.hash ? ".comparison-form button" : null;
+  state.comparisonSubmitTarget = null;
+  render({ control });
+});
 window.addEventListener("online", renderChrome);
 window.addEventListener("offline", renderChrome);
 document.addEventListener("keydown", (event) => {

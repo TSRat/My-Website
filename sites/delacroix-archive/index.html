@@ -63,7 +63,11 @@
         <button class="icon-button" value="close" aria-label="关闭">×</button>
       </form>
       <figure>
-        <img id="image-dialog-image" alt="" />
+        <div class="image-dialog-state">
+          <p id="image-dialog-status" role="status" hidden></p>
+          <button type="button" class="line-button" id="image-dialog-retry" hidden></button>
+        </div>
+        <img id="image-dialog-image" alt="" hidden />
         <figcaption id="image-dialog-caption"></figcaption>
       </figure>
     </dialog>
