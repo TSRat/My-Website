@@ -25,7 +25,6 @@ export const exhibitionCopy = {
     ],
     "footerLeft": "欧仁·德拉克洛瓦三语数字博物馆",
     "revolutionTitle": "七月革命",
-    "revolutionWhy": "德拉克洛瓦回应这场革命创作了《自由引导人民》。画中一名手持三色旗的女性化身为自由，身处烟雾弥漫的街道与向前推进的人群之中。",
     "revolutionDates": [
       {
         "date": "1830年7月25日",
@@ -41,7 +40,6 @@ export const exhibitionCopy = {
       }
     ],
     "salonTitle": "《自由引导人民》在沙龙展出",
-    "salonWhy": "沙龙是巴黎的官方公开艺术展，《自由引导人民》正是通过这里与公众见面。法国国家同样购藏了这幅画作。",
     "salonDates": [
       {
         "date": "1831年",
@@ -82,7 +80,6 @@ export const exhibitionCopy = {
     ],
     "footerLeft": "A trilingual digital museum of Eugène Delacroix",
     "revolutionTitle": "The July Revolution",
-    "revolutionWhy": "Delacroix created Liberty Leading the People in response to this uprising. In the painting, a woman bearing the tricolour embodies liberty in a smoky street among advancing figures.",
     "revolutionDates": [
       {
         "date": "25 July 1830",
@@ -98,7 +95,6 @@ export const exhibitionCopy = {
       }
     ],
     "salonTitle": "Liberty Leading the People at the Salon",
-    "salonWhy": "The Salon was an official public art exhibition in Paris where Liberty Leading the People reached the public. The French state also purchased the painting.",
     "salonDates": [
       {
         "date": "1831",
@@ -139,7 +135,6 @@ export const exhibitionCopy = {
     ],
     "footerLeft": "Un musée numérique trilingue consacré à Eugène Delacroix",
     "revolutionTitle": "La révolution de Juillet",
-    "revolutionWhy": "Delacroix peint La Liberté guidant le peuple en réponse à ce soulèvement. Dans le tableau, une femme portant le drapeau tricolore incarne la liberté dans une rue enfumée, au milieu de figures qui avancent.",
     "revolutionDates": [
       {
         "date": "25 juillet 1830",
@@ -155,7 +150,6 @@ export const exhibitionCopy = {
       }
     ],
     "salonTitle": "La Liberté guidant le peuple au Salon",
-    "salonWhy": "Le Salon était une exposition artistique officielle et publique à Paris où le public a pu voir La Liberté guidant le peuple. L'État français a également acheté le tableau.",
     "salonDates": [
       {
         "date": "1831",

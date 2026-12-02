@@ -4,13 +4,13 @@ import {
   evidenceRefs,
   glossary,
   journalReadings,
-  periodContext,
   researchUi,
   sourceAccess,
   sourceLibrary,
   timelineEventDetails,
 } from "./research-content.js";
 import { analytics } from "./analytics.js";
+import { timelineCopy } from "./timeline-copy.js";
 import { exhibition, exhibitionEvents, exhibitionSources, museumUi } from "./museum-data.js";
 import { exhibitionCopy } from "./exhibition-copy.js";
 import { comparisonHref, renderComparison, renderNotebooks, renderWriting } from "./studies.js";
@@ -204,7 +204,7 @@ function returningReaderCopy() {
 function getEventRecord(detail) {
   const period = periods.find((item) => item.id === detail.periodId);
   const [date, description] = period?.[state.lang]?.events?.[detail.eventIndex] || ["", ""];
-  return { ...detail, date, description, period };
+  return { ...detail, date, description, period, reading: timelineCopy[detail.id][state.lang] };
 }
 
 function eventRecordsForPeriod(periodId) {
@@ -720,7 +720,6 @@ function curatedEvent(id) {
   if (!title) return null;
   return {
     title,
-    why: copy[`${record.copyKey}Why`],
     dates: copy[`${record.copyKey}Dates`],
     sources: record.sources,
   };
@@ -740,15 +739,13 @@ function renderCuratedChronology(record, headingTag) {
 function renderEventPanel(event, includePermalink = true, sectionHeadingTag = "h2") {
   const t = currentResearchUI();
   const curated = curatedEvent(event.id);
-  const context = periodContext[event.periodId];
+  const { before, why } = event.reading;
   return `<div class="event-panel" id="panel-${event.id}">
-    ${curated ? `
-      ${renderCuratedChronology(curated, sectionHeadingTag)}
-      <section class="event-section event-importance"><${sectionHeadingTag}>${e(t.whyItMatters)}</${sectionHeadingTag}><p>${e(curated.why)}</p></section>
-    ` : `<div class="event-context-grid">
-      <section class="event-section"><${sectionHeadingTag}>${e(t.beforeYouRead)}</${sectionHeadingTag}><p>${e(text(context))}</p></section>
-      <section class="event-section event-importance"><${sectionHeadingTag}>${e(t.whyItMatters)}</${sectionHeadingTag}><p>${e(text(event.why))}</p></section>
-    </div>`}
+    <div class="event-context-grid event-section">
+      <section class="event-section" data-event-reading="before"><${sectionHeadingTag}>${e(t.beforeYouRead)}</${sectionHeadingTag}><p>${e(before)}</p></section>
+      <section class="event-section event-importance" data-event-reading="why"><${sectionHeadingTag}>${e(t.whyItMatters)}</${sectionHeadingTag}><p>${e(why)}</p></section>
+    </div>
+    ${curated ? renderCuratedChronology(curated, sectionHeadingTag) : ""}
     ${renderTerms(event.terms, sectionHeadingTag)}
     ${event.workIds?.length ? `<section class="event-section"><${sectionHeadingTag}>${e(t.relatedWork)}</${sectionHeadingTag}>${renderWorkLinks(event.workIds)}</section>` : ""}
     <section class="event-section"><${sectionHeadingTag}>${e(t.evidence)}</${sectionHeadingTag}>${renderEvidence(event.refs)}</section>
@@ -1141,7 +1138,7 @@ function searchIndex() {
         id: event.id,
         title: `${event.date} · ${event.description}`,
         context: `${event.period.years} · ${event.period[state.lang].label}`,
-        keywords: `${text(detail.why)} ${text(periodContext[detail.periodId])}`,
+        keywords: `${event.reading.before} ${event.reading.why}`,
         type: types.timeline,
       };
     }),

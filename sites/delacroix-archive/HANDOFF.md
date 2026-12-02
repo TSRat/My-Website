@@ -1,5 +1,21 @@
 # Delacroix archive handoff
 
+## 2026-12-03 local timeline editorial and design review
+
+- Antigravity rewrote the two reading sections for all 29 timeline events in
+  Chinese, English, and French. The text lives in `timeline-copy.js`. Both
+  inline and standalone timeline entries share the same record. The two
+  curated revolution dossiers retain their dated rows and individual sources.
+- The 1816 event now distinguishes entering Guérin's studio in 1815 from
+  entering the École des beaux-arts in 1816. The Cambridge chronology (p. x)
+  and the INHA entry for the Imperial Lycée and Guérin corroborate the sequence.
+- Antigravity design review and the DailyAlbum-derived design standard are in
+  Obsidian `07 输出/Delacroix`. They document the baseline at `82da87e` and
+  proposed typography, spacing, hierarchy, and state rules for later work.
+- Browser checks cover every event in both modes for all three languages
+  on desktop and mobile Chrome. Public deployment was outside this handoff.
+
+
 ## 2026-12-02 local museum studies, second batch
 
 - Local branch `codex/delacroix-museum-20261202`, start point `f474968`.

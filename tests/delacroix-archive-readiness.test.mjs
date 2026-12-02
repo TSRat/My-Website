@@ -196,3 +196,24 @@ test("Delacroix studies ship translated readings and the cited travel leaf in th
   const imagePath = notebookImage.src.slice(2);
   assert.deepEqual(await readFile(repoFile("sites/delacroix-archive/" + imagePath)), await readFile(repoFile("DELACROIX-ARCHIVE/" + imagePath)));
 });
+
+test("each timeline event has two unique, localized readings, including curated revolution dossiers", async () => {
+  const [{ timelineEventDetails }, { timelineCopy }, app] = await Promise.all([
+    import("../sites/delacroix-archive/research-content.js"),
+    import("../sites/delacroix-archive/timeline-copy.js"),
+    readText("sites/delacroix-archive/app.js"),
+  ]);
+  assert.deepEqual(Object.keys(timelineCopy), timelineEventDetails.map(({ id }) => id));
+  for (const language of ["zh", "en", "fr"]) {
+    const readings = timelineEventDetails.flatMap(({ id }) => {
+      const { before, why } = timelineCopy[id][language];
+      assert.ok(before?.trim() && why?.trim(), id);
+      return [before, why];
+    });
+    assert.equal(new Set(readings).size, 58);
+  }
+  assert.match(timelineCopy["1815-empire-ends"].zh.before, /百日/);
+  assert.doesNotMatch(timelineCopy["1815-empire-ends"].zh.before, /生父|塔列朗/);
+  assert.doesNotMatch(app, /periodContext\[/);
+  assert.match(app, /renderCuratedChronology\(curated, sectionHeadingTag\)/);
+});
