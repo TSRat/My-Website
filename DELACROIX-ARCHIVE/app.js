@@ -13,9 +13,14 @@ import {
 import { analytics } from "./analytics.js";
 import { exhibition, exhibitionEvents, exhibitionSources, museumUi } from "./museum-data.js";
 import { exhibitionCopy } from "./exhibition-copy.js";
+import { comparisonHref, renderComparison, renderNotebooks, renderWriting } from "./studies.js";
+import { comparisonImages, comparisonPairs, studyUi } from "./studies-data.js";
+import { studyCopy } from "./study-copy.js";
 
 const studioRoutes = ["life", "timeline", "journal", "sources"];
 const galleryRoutes = ["works", "work", "exhibition"];
+const studyRoutes = ["writing", "notebooks"];
+const labRoutes = ["lab", "compare"];
 
 const state = {
   lang: ["zh", "en", "fr"].includes(localStorage.getItem("delacroix-language")) ? localStorage.getItem("delacroix-language") : "zh",
@@ -34,6 +39,7 @@ const state = {
   labMode: "colour",
   labOverlay: false,
   labObservationOpen: false,
+  comparisonMode: "colour",
   saved: new Set(JSON.parse(localStorage.getItem("delacroix-saved") || "[]")),
   pendingSearchTarget: null,
 };
@@ -83,8 +89,10 @@ function protectTextEnd(element) {
 
   if (state.lang === "zh") {
     const characters = [...body.trimEnd()];
-    if (characters.length <= 3) return;
-    const protectedText = characters.slice(-3).join("");
+    const terminalPunctuation = [...(body.match(/\p{P}+$/u)?.[0] || "")].length;
+    const endLength = 3 + terminalPunctuation;
+    if (characters.length <= endLength) return;
+    const protectedText = characters.slice(-endLength).join("");
     match = { index: body.lastIndexOf(protectedText), text: protectedText };
   } else {
     const latinMatch = body.match(/\S+\s+\S+$/u);
@@ -102,7 +110,7 @@ function protectTextEnd(element) {
 
 function applyWidowProtection() {
   document
-    .querySelectorAll("h1, h2, h3, p, li, dd, figcaption, .page-aside, .editor-note, .site-footer span, .source-usage a, .event-toggle strong, .period-button > span:last-child")
+    .querySelectorAll("h1, h2, h3, p, li, dd, figcaption, .study-dossier blockquote, .page-aside, .editor-note, .site-footer span, .source-usage a, .event-toggle strong, .period-button > span:last-child")
     .forEach(protectTextEnd);
 }
 
@@ -242,7 +250,7 @@ function renderTerms(termIds = [], headingTag = "h2") {
 function parseRoute() {
   const raw = window.location.hash.replace(/^#\/?/, "") || "home";
   const [page, id, panel] = raw.split("/");
-  const known = ["home", "studio", "lab", ...studioRoutes, ...galleryRoutes];
+  const known = ["home", "studio", ...studioRoutes, ...studyRoutes, ...galleryRoutes, ...labRoutes];
   return { page: known.includes(page) ? page : "home", id, panel };
 }
 
@@ -253,7 +261,7 @@ function routeTo(page, id = "") {
 }
 
 function setTheme(route) {
-  const theme = route === "home" ? "home" : galleryRoutes.includes(route) || route === "lab" ? "work" : "life";
+  const theme = route === "home" ? "home" : galleryRoutes.includes(route) || labRoutes.includes(route) ? "work" : "life";
   document.body.className = `theme-${theme}`;
   main.className = `theme-${theme}`;
   document.documentElement.style.setProperty("--page-bg", theme === "home" ? "#4a010a" : theme === "work" ? "#0f325b" : "#1c312c");
@@ -264,7 +272,10 @@ function setTheme(route) {
 function renderChrome() {
   const t = currentUI();
   const m = museumUi[state.lang];
-  const active = galleryRoutes.includes(state.route) ? "works" : studioRoutes.includes(state.route) ? "studio" : state.route;
+  let active = state.route;
+  if (galleryRoutes.includes(state.route)) active = "works";
+  if ([...studioRoutes, ...studyRoutes].includes(state.route)) active = "studio";
+  if (labRoutes.includes(state.route)) active = "lab";
   document.documentElement.lang = state.lang === "zh" ? "zh-Hans" : state.lang;
   document.querySelector(".brand").textContent = t.brand;
   document.querySelector(".brand").setAttribute("aria-label", state.lang === "zh" ? "返回首页" : state.lang === "en" ? "Return home" : "Retour à l’accueil");
@@ -318,8 +329,11 @@ function renderHome() {
     </article>`;
 }
 
-function artworkCaption(work) {
-  return [text(work.title), localizedDate(work.date), text(work.collection), work.accession].filter(Boolean).map(e).join(" · ");
+function artworkCaption(work, keepMetadataTogether = false) {
+  const labels = [text(work.title), localizedDate(work.date), text(work.collection), work.accession].filter(Boolean).map(e);
+  return labels.map((label, index) => keepMetadataTogether && index > 0
+    ? `<span class="caption-field">${label}</span>`
+    : label).join(" · ");
 }
 
 function renderExhibitionInvitation() {
@@ -349,12 +363,16 @@ function renderStudio() {
   const m = museumUi[state.lang];
   const t = currentUI();
   const { studioDescriptions } = exhibitionCopy[state.lang];
+  const entries = [
+    ...studioRoutes.map((route, index) => [route, t.nav[route], studioDescriptions[index]]),
+    ...studyRoutes.map((route) => [route, studyUi[state.lang][route], studyCopy[state.lang][route + "Intro"]]),
+  ];
   return `<article class="page theme-life studio-index"><div class="page-shell">
     <h1 class="page-title">${e(m.studio)}</h1>
     <div class="studio-index-links reading-paper">
-      ${studioRoutes.map((route, index) => `<section>
-        <h2><a href="#/${route}">${e(t.nav[route])} <span aria-hidden="true">→</span></a></h2>
-        <p>${e(studioDescriptions[index])}</p>
+      ${entries.map(([route, label, description]) => `<section>
+        <h2><a href="#/${route}">${e(label)} <span aria-hidden="true">→</span></a></h2>
+        <p>${e(description)}</p>
       </section>`).join("")}
     </div>
   </div></article>`;
@@ -414,6 +432,7 @@ function renderMuseumLab() {
     <div class="page-shell museum-page-shell">
       <header class="exhibition-heading"><p class="eyebrow">${e(m.lab)} · ${e(text(work.title))}</p>
         <h1 class="page-title">${e(copy.labHeading)}</h1>
+        <a class="line-button" href="#/compare">${e(studyUi[state.lang].compare)}</a>
       </header>
       <div class="museum-lab-layout">
         <figure class="museum-artwork lab-figure">
@@ -665,6 +684,7 @@ function renderWork(id) {
   const work = works.find((item) => item.id === id) || works[0];
   const saved = state.saved.has(work.id);
   const copy = work.id === exhibition.workId ? exhibitionCopy[state.lang] : null;
+  const pair = comparisonPairs.find(({ ids }) => ids.includes(work.id));
   return `<article class="page theme-work">
     <div class="page-shell museum-page-shell">
       <button class="line-button work-back" type="button" data-route="works">${e(m.backGallery)}</button>
@@ -674,6 +694,7 @@ function renderWork(id) {
           <dl class="object-data"><div><dt>${e(t.date)}</dt><dd>${e(localizedDate(work.date))}</dd></div><div><dt>${e(t.medium)}</dt><dd>${e(text(work.medium))}</dd></div><div><dt>${e(t.dimensions)}</dt><dd>${e(localizedDimensions(work.dimensions))}</dd></div><div><dt>${e(t.collection)}</dt><dd>${e(text(work.collection))}</dd></div>${work.accession ? `<div><dt>${e(m.accession)}</dt><dd>${e(work.accession)}</dd></div>` : ""}<div><dt>${e(t.rights)}</dt><dd>${e(t.publicDomain)}</dd></div></dl>
           <button class="save-button" type="button" data-save="${work.id}" aria-pressed="${saved}">${e(saved ? t.saved : t.save)}</button>
           ${copy ? `<a class="line-button work-to-lab" href="#/lab/${work.id}">${e(m.openLab)}</a>` : ""}
+          ${pair ? `<a class="line-button work-to-lab" href="${comparisonHref(pair.ids)}">${e(studyUi[state.lang].compare)}</a>` : ""}
         </div>
       </div>
       ${copy ? `<div class="reading-paper work-reading">
@@ -780,12 +801,13 @@ function renderTimeline(routeId) {
   </div></article>`;
 }
 
-function renderJournal() {
-  const selected = journalReadings.find((p) => p.id === state.journalPeriod) || journalReadings[3];
+function renderJournal(routeId) {
+  const selected = journalReadings.find(({ id }) => id === routeId) || journalReadings.find((p) => p.id === state.journalPeriod) || journalReadings[3];
   const t = currentResearchUI();
   const { studioJournalTitle: title, studioDescriptions } = exhibitionCopy[state.lang];
   return `<article class="page theme-life"><div class="page-shell">
     <header class="page-intro"><div><p class="eyebrow">${e(t.beginnerGuide)}</p><h1 class="page-title">${e(title)}</h1><p class="lede">${e(studioDescriptions[2])}</p></div><aside class="page-aside"><strong>1822—1863</strong></aside></header>
+    <div class="study-links journal-study-links">${studyRoutes.map((route) => `<a href="#/${route}">${e(studyUi[state.lang][route])} <span aria-hidden="true">→</span></a>`).join("")}</div>
     <div class="journal-layout"><nav class="side-index" aria-label="${e(currentUI().nav.journal)}">${journalReadings.map((item) => `<button type="button" data-journal="${item.id}" aria-pressed="${item.id === selected.id}"><span>${e(item.date)}</span><strong>${e(text(item.title))}</strong></button>`).join("")}</nav>
     <section class="journal-reading" id="journal-group-${e(selected.id)}"><p class="entry-date">${e(selected.date)}</p><h2>${e(text(selected.title))}</h2><p class="journal-intro">${e(text(selected.intro))}</p>
       <div class="journal-reading-list">${selected.entries.map((entry, index) => `<article class="journal-entry-card" id="journal-entry-${e(selected.id)}-${index}">
@@ -886,10 +908,13 @@ function render({ control = null } = {}) {
   else if (route.page === "studio") main.innerHTML = renderStudio();
   else if (route.page === "exhibition") main.innerHTML = renderExhibition();
   else if (route.page === "lab") main.innerHTML = renderMuseumLab();
+  else if (route.page === "compare") main.innerHTML = renderComparison(studyView(), route.id, route.panel, state.comparisonMode);
+  else if (route.page === "writing") main.innerHTML = renderWriting(studyView());
+  else if (route.page === "notebooks") main.innerHTML = renderNotebooks(studyView());
   else if (route.page === "life") main.innerHTML = renderLife();
   else if (route.page === "works") main.innerHTML = renderWorks();
   else if (route.page === "timeline") main.innerHTML = renderTimeline(route.id);
-  else if (route.page === "journal") main.innerHTML = renderJournal();
+  else if (route.page === "journal") main.innerHTML = renderJournal(route.id);
   else if (route.page === "sources") main.innerHTML = renderSources(route.id);
   else main.innerHTML = renderWork(route.id);
   if (studioRoutes.includes(route.page)) main.insertAdjacentHTML("afterbegin", renderStudioNav(route.page));
@@ -897,6 +922,7 @@ function render({ control = null } = {}) {
   state.pendingSearchTarget = null;
   bindPageEvents();
   bindMuseumLab();
+  bindComparison();
   applyWidowProtection();
   const pageHeading = main.querySelector("h1");
   if (pageHeading) {
@@ -904,11 +930,11 @@ function render({ control = null } = {}) {
     const archiveName = museumUi[state.lang].museumName;
     document.title = `${pageHeading.textContent.replace(/\s+/g, " ").trim()} | ${archiveName}`;
   }
-  const targetScrollY = routeChanged ? 0 : previousScrollY;
+  const targetScrollY = routeChanged && !control ? 0 : previousScrollY;
   window.scrollTo({ top: targetScrollY, behavior: "instant" });
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      if (routeChanged) pageHeading?.focus({ preventScroll: true });
+      if (routeChanged && !control) pageHeading?.focus({ preventScroll: true });
       if (routeOpened) analytics.track("archive_route_opened", { contentId: nextRouteKey, interactionSource: routeChanged ? "route_change" : "initial_load" });
       if (pendingSearchTarget) {
         const target = document.querySelector(`#${CSS.escape(pendingSearchTarget)}`);
@@ -916,6 +942,13 @@ function render({ control = null } = {}) {
           target.tabIndex = -1;
           target.focus({ preventScroll: true });
           target.scrollIntoView({ block: "start", behavior: "auto" });
+        }
+      } else if (routeOpened && route.page === "journal" && route.id && /^\d+$/.test(route.panel || "")) {
+        const entry = main.querySelector(`#journal-entry-${CSS.escape(route.id)}-${CSS.escape(route.panel)}`);
+        if (entry) {
+          entry.tabIndex = -1;
+          entry.focus({ preventScroll: true });
+          entry.scrollIntoView({ block: "start", behavior: "instant" });
         }
       } else if (routeOpened && route.page === "sources" && route.id) {
         const record = main.querySelector(`#source-${CSS.escape(route.id)}`);
@@ -968,6 +1001,7 @@ function bindPageEvents() {
   document.querySelectorAll("[data-journal]").forEach((button) => button.addEventListener("click", () => {
     state.journalPeriod = button.dataset.journal;
     localStorage.setItem("delacroix-journal-period", state.journalPeriod);
+    if (parseRoute().id) history.pushState(null, "", "#/journal");
     render({ control: `[data-journal="${CSS.escape(button.dataset.journal)}"]` });
   }));
   document.querySelectorAll("[data-source-journal]").forEach((link) => link.addEventListener("click", () => {
@@ -1008,18 +1042,60 @@ function bindPageEvents() {
   }
   document.querySelectorAll("[data-enlarge]").forEach((button) => button.addEventListener("click", () => {
     const work = works.find((item) => item.id === button.dataset.enlarge);
-    document.querySelector("#image-dialog-title").textContent = text(work.title);
-    const img = document.querySelector("#image-dialog-image");
-    img.src = work.image;
-    img.alt = work.id === exhibition.workId ? exhibitionCopy[state.lang].imageAlt : text(work.title);
-    document.querySelector("#image-dialog-caption").textContent = `${text(work.title)} · ${localizedDate(work.date)} · ${text(work.collection)}`;
-    imageDialogOpener = button;
-    imageDialog.showModal();
+    const title = text(work.title);
+    showImageDialog(button, {
+      title,
+      src: (button.closest(".comparison-figure") && comparisonImages[work.id]) || work.image,
+      alt: work.id === exhibition.workId ? exhibitionCopy[state.lang].imageAlt : title,
+      caption: `${title} · ${localizedDate(work.date)} · ${text(work.collection)}`,
+    });
   }));
+  main.querySelector("[data-manuscript-enlarge]")?.addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    const img = button.closest("figure").querySelector("img");
+    const labels = studyUi[state.lang];
+    showImageDialog(button, { title: labels.chantilly, src: img.src, alt: img.alt, caption: labels.chantillySource });
+  });
   document.querySelectorAll("img").forEach((img) => img.addEventListener("error", () => {
     img.alt = currentUI().imageLoadError;
     img.closest("figure, .work-image-wrap")?.classList.add("image-failed");
   }, { once: true }));
+}
+
+function studyView() {
+  return { e, text, artworkCaption, lang: state.lang, museum: museumUi[state.lang] };
+}
+
+function bindComparison() {
+  const form = main.querySelector("[data-comparison-pair]");
+  if (!form) return;
+  const left = form.elements.left;
+  const right = form.elements.right;
+  const updateChoices = () => {
+    for (const option of left.options) option.disabled = option.value === right.value;
+    for (const option of right.options) option.disabled = option.value === left.value;
+  };
+  form.addEventListener("change", updateChoices);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (left.value !== right.value) window.location.hash = comparisonHref([left.value, right.value]);
+  });
+  const pair = main.querySelector("[data-comparison-display]");
+  main.querySelectorAll('input[name="compare-image-mode"]').forEach((input) => input.addEventListener("change", () => {
+    state.comparisonMode = input.value;
+    pair.dataset.comparisonDisplay = state.comparisonMode;
+  }));
+}
+
+function showImageDialog(button, { title, src, alt, caption }) {
+  document.querySelector("#image-dialog-title").textContent = title;
+  const img = document.querySelector("#image-dialog-image");
+  img.src = src;
+  img.alt = alt;
+  imageDialog.dataset.imageMode = button.closest("[data-comparison-display]")?.dataset.comparisonDisplay || "colour";
+  document.querySelector("#image-dialog-caption").textContent = caption;
+  imageDialogOpener = button;
+  imageDialog.showModal();
 }
 
 imageDialog.addEventListener("close", () => {
@@ -1038,7 +1114,13 @@ function searchTypeCopy() {
 function searchIndex() {
   const t = currentUI();
   const types = searchTypeCopy();
+  const labels = studyUi[state.lang];
+  const copy = studyCopy[state.lang];
+  const rooms = museumUi[state.lang];
   return [
+    { route: "compare", title: labels.compare, context: copy.compareIntro, type: rooms.lab },
+    { route: "writing", title: labels.writing, context: labels.pierret + " · " + labels.sand, keywords: copy.writingIntro, type: rooms.studio },
+    { route: "notebooks", title: labels.notebooks, context: labels.chantilly + " · " + labels.tanger, keywords: copy.notebooksIntro, type: rooms.studio },
     ...periods.map((period) => {
       const chapter = biographyChapters[period.id][state.lang];
       const periodText = period[state.lang];
@@ -1189,7 +1271,7 @@ window.addEventListener("hashchange", render);
 window.addEventListener("online", renderChrome);
 window.addEventListener("offline", renderChrome);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+  if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
     event.preventDefault();
     searchDialog.showModal();
     searchInput.value = "";

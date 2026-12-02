@@ -1,5 +1,38 @@
 # Delacroix archive handoff
 
+## 2026-12-02 local museum studies, second batch
+
+- Local branch `codex/delacroix-museum-20261202`, start point `f474968`.
+- Blue laboratory `#/compare` accepts two artwork IDs and shows the complete
+  digital images side by side. Compare all 20 catalogue works. The two
+  curated pairs have localized observation prompts. The image mode affects
+  both paintings and their enlarged views. Shareable hashes preserve the
+  choice of works and language switching preserves the active mode.
+- Green studio `#/writing` and `#/notebooks` show dated primary records, direct
+  reading and collection links, and localized text. The early diary and
+  Tangier wedding links open `#/journal/1822/0` and `#/journal/1832/0`.
+- New asset `assets/sources/chantilly-travel-leaf.jpg` is a downscaled JPEG of
+  <https://commons.wikimedia.org/wiki/File:Eug%C3%A8ne_Delacroix_-_Album_de_voyage_au_Maroc_-_Google_Art_Project.jpg>.
+  Musée Condé MS 390 fol. 27, Google Cultural Institute reproduction, marked
+  Public Domain Mark on Commons. All three alt texts identify two frontal
+  studies, one profile, clothing patterns, and pencil annotations.
+- New asset `assets/artworks/massacre-chios-unframed.jpg` is a downscaled JPEG
+  of Shonagon's 9 February 2024 unframed reproduction of Louvre INV 3823.
+  Source and Public Domain Mark:
+  <https://commons.wikimedia.org/wiki/File:Sc%C3%A8ne_des_massacres_de_Scio,_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_INV_3823_;_C3.jpg>.
+  The comparison alt uses the localized painting title.
+- The journey's link to the 1839 wedding painting uses the Condé folio
+  reference for the wedding notes and the Louvre record about related
+  courtyard studies. Public source URLs and the French Pierret excerpt are
+  bound in `studies-data.js`. The manuscript and gallery source images remain distinct.
+- Preview `http://127.0.0.1:47128/My-Website/DELACROIX-ARCHIVE/`. Local deployment
+  mirror generated via the existing scripts. The tracked mirror and the
+  local Pages product are rebuilt from the maintenance source.
+- Delivery and checks are recorded in Obsidian under
+  `07 输出/Delacroix/第二批`. Remote publication and formal Stage 3 release
+  validation remain outside this local handoff.
+
+
 ## 2026-09-09 full audience sweep — structural readability repair
 
 This bounded source-first repair implements the three accepted findings from a

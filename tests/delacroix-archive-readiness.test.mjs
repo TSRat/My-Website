@@ -160,3 +160,39 @@ test("Delacroix bounded redesign keeps exact destinations, local privacy, and th
   };
   assert.ok(contrast(accent, "#0f325b") >= 4.5, `${accent} must meet WCAG AA against the imperial-blue room`);
 });
+
+test("Delacroix comparative viewing resolves pairs and preserves distinct paintings for legacy or malformed URLs", async () => {
+  const [{ works }, { comparisonPairs, resolveComparison }] = await Promise.all([
+    import("../sites/delacroix-archive/data.js"),
+    import("../sites/delacroix-archive/studies-data.js"),
+  ]);
+  const [start, interior] = comparisonPairs;
+  const defaultView = resolveComparison(works);
+  assert.deepEqual([defaultView.left.id, defaultView.right.id], start.ids);
+  const reverse = resolveComparison(works, interior.ids[1], interior.ids[0]);
+  assert.equal(reverse.pair.key, interior.key);
+  assert.deepEqual([reverse.right.id, reverse.left.id], interior.ids);
+  const duplicate = resolveComparison(works, start.ids[1], start.ids[1]);
+  assert.notEqual(duplicate.left.id, duplicate.right.id);
+  assert.equal(resolveComparison(works, "missing", "missing").pair.key, start.key);
+});
+
+test("Delacroix studies ship translated readings and the cited travel leaf in the static mirror", async () => {
+  const [{ studyCopy }, { notebookImage, pierretOriginal, studySources, studyUi }, { journalReadings }] = await Promise.all([
+    import("../sites/delacroix-archive/study-copy.js"),
+    import("../sites/delacroix-archive/studies-data.js"),
+    import("../sites/delacroix-archive/research-content.js"),
+  ]);
+  for (const lang of ["zh", "en", "fr"]) {
+    assert.deepEqual(Object.keys(studyCopy[lang]).sort(), Object.keys(studyCopy.zh).sort());
+    assert.ok(Object.values(studyCopy[lang]).every((key) => typeof key === "string" && key.trim()));
+    assert.ok(studyUi[lang].chantillySource.includes("27"));
+  }
+  assert.equal(studyCopy.fr.pierretTranslation, pierretOriginal);
+  assert.match(studySources.pierret, /page\/n162/);
+  assert.match(studySources.sand, /cl010456384$/);
+  assert.match(studySources.tanger, /cl020135237$/);
+  assert.match(journalReadings.find(({ id }) => id === "1832").entries[0].date, /2月21日/);
+  const imagePath = notebookImage.src.slice(2);
+  assert.deepEqual(await readFile(repoFile("sites/delacroix-archive/" + imagePath)), await readFile(repoFile("DELACROIX-ARCHIVE/" + imagePath)));
+});
