@@ -73,6 +73,32 @@ test("Delacroix source assets and generated Pages mirror are complete", async ()
   }
 });
 
+test("Painting Revolution links real archive records and cites each translated chronology row", async () => {
+  const [{ exhibition, exhibitionEvents, exhibitionSources }, { exhibitionCopy }, { works }, { timelineEventDetails }] = await Promise.all([
+    import("../sites/delacroix-archive/museum-data.js"),
+    import("../sites/delacroix-archive/exhibition-copy.js"),
+    import("../sites/delacroix-archive/data.js"),
+    import("../sites/delacroix-archive/research-content.js"),
+  ]);
+
+  assert.equal(works.find((work) => work.id === exhibition.workId)?.accession, "RF 129");
+  for (const eventId of [exhibition.eventId, exhibition.nextEventId]) {
+    assert.ok(timelineEventDetails.some((record) => record.id === eventId));
+    const event = exhibitionEvents[eventId];
+    for (const [language, copy] of Object.entries(exhibitionCopy)) {
+      const dates = copy[`${event.copyKey}Dates`];
+      assert.equal(dates.length, event.sources.length);
+      dates.forEach(({ date, detail }, index) => {
+        const source = exhibitionSources[event.sources[index]];
+        assert.ok(date && detail && source.label[language] && source.locator[language]);
+        assert.ok(exhibition.sourceIds.includes(event.sources[index]));
+      });
+    }
+  }
+  assert.deepEqual(Object.keys(exhibitionCopy), ["zh", "en", "fr"]);
+  assert.match(exhibitionSources["petit-palais-july"].url, /#page=9$/);
+});
+
 test("Delacroix bounded redesign keeps exact destinations, local privacy, and the archival visual grammar", async () => {
   const [html, app, css] = await Promise.all([
     readText("sites/delacroix-archive/index.html"),
@@ -133,4 +159,61 @@ test("Delacroix bounded redesign keeps exact destinations, local privacy, and th
     return (values[0] + 0.05) / (values[1] + 0.05);
   };
   assert.ok(contrast(accent, "#0f325b") >= 4.5, `${accent} must meet WCAG AA against the imperial-blue room`);
+});
+
+test("Delacroix comparative viewing resolves pairs and preserves distinct paintings for legacy or malformed URLs", async () => {
+  const [{ works }, { comparisonPairs, resolveComparison }] = await Promise.all([
+    import("../sites/delacroix-archive/data.js"),
+    import("../sites/delacroix-archive/studies-data.js"),
+  ]);
+  const [start, interior] = comparisonPairs;
+  const defaultView = resolveComparison(works);
+  assert.deepEqual([defaultView.left.id, defaultView.right.id], start.ids);
+  const reverse = resolveComparison(works, interior.ids[1], interior.ids[0]);
+  assert.equal(reverse.pair.key, interior.key);
+  assert.deepEqual([reverse.right.id, reverse.left.id], interior.ids);
+  const duplicate = resolveComparison(works, start.ids[1], start.ids[1]);
+  assert.notEqual(duplicate.left.id, duplicate.right.id);
+  assert.equal(resolveComparison(works, "missing", "missing").pair.key, start.key);
+});
+
+test("Delacroix studies ship translated readings and the cited travel leaf in the static mirror", async () => {
+  const [{ studyCopy }, { notebookImage, pierretOriginal, studySources, studyUi }, { journalReadings }] = await Promise.all([
+    import("../sites/delacroix-archive/study-copy.js"),
+    import("../sites/delacroix-archive/studies-data.js"),
+    import("../sites/delacroix-archive/research-content.js"),
+  ]);
+  for (const lang of ["zh", "en", "fr"]) {
+    assert.deepEqual(Object.keys(studyCopy[lang]).sort(), Object.keys(studyCopy.zh).sort());
+    assert.ok(Object.values(studyCopy[lang]).every((key) => typeof key === "string" && key.trim()));
+    assert.ok(studyUi[lang].chantillySource.includes("27"));
+  }
+  assert.equal(studyCopy.fr.pierretTranslation, pierretOriginal);
+  assert.match(studySources.pierret, /page\/n162/);
+  assert.match(studySources.sand, /cl010456384$/);
+  assert.match(studySources.tanger, /cl020135237$/);
+  assert.match(journalReadings.find(({ id }) => id === "1832").entries[0].date, /2月21日/);
+  const imagePath = notebookImage.src.slice(2);
+  assert.deepEqual(await readFile(repoFile("sites/delacroix-archive/" + imagePath)), await readFile(repoFile("DELACROIX-ARCHIVE/" + imagePath)));
+});
+
+test("each timeline event has two unique, localized readings, including curated revolution dossiers", async () => {
+  const [{ timelineEventDetails }, { timelineCopy }, app] = await Promise.all([
+    import("../sites/delacroix-archive/research-content.js"),
+    import("../sites/delacroix-archive/timeline-copy.js"),
+    readText("sites/delacroix-archive/app.js"),
+  ]);
+  assert.deepEqual(Object.keys(timelineCopy), timelineEventDetails.map(({ id }) => id));
+  for (const language of ["zh", "en", "fr"]) {
+    const readings = timelineEventDetails.flatMap(({ id }) => {
+      const { before, why } = timelineCopy[id][language];
+      assert.ok(before?.trim() && why?.trim(), id);
+      return [before, why];
+    });
+    assert.equal(new Set(readings).size, 58);
+  }
+  assert.match(timelineCopy["1815-empire-ends"].zh.before, /百日/);
+  assert.doesNotMatch(timelineCopy["1815-empire-ends"].zh.before, /生父|塔列朗/);
+  assert.doesNotMatch(app, /periodContext\[/);
+  assert.match(app, /renderCuratedChronology\(curated, sectionHeadingTag\)/);
 });

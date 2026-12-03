@@ -10,6 +10,8 @@ export const featuredWorks = [
     category: "history",
     medium: { zh: "布面油画", en: "Oil on canvas", fr: "Huile sur toile" },
     dimensions: "260 × 325 cm",
+    accession: "RF 129",
+    aliases: ["Le 28 juillet 1830", "Une Barricade", "自由领导人民"],
     collection: louvre,
     title: { zh: "自由引导人民", en: "Liberty Leading the People", fr: "La Liberté guidant le peuple" },
     summary: {
