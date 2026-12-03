@@ -1,4 +1,5 @@
 import { featuredWorks } from "./featured-works.js";
+import { expandedWorks } from "./expanded-works.js";
 
 export const languages = ["zh", "en", "fr"];
 
@@ -239,12 +240,6 @@ export const periods = [
   },
 ];
 
-export const worksIntro = {
-  zh: { eyebrow: "作品 · 代表作与研究画廊", title: "从革命图像到颜色的记忆", lede: "先以十二件代表作建立德拉克洛瓦的公共形象，再用八件主题作品进入文学、旅行、色彩、宗教与晚年工作的细部。这里既看名作，也追问名作如何成为名作。", asideTitle: "20件", aside: "图像主要来自博物馆开放记录与公共领域数字资源；每件作品均保留可打开的来源记录。" },
-  en: { eyebrow: "Works · Masterworks and study gallery", title: "From revolutionary image to remembered colour", lede: "Twelve masterworks establish Delacroix’s public profile; eight thematic works then deepen questions of literature, travel, colour, religion, and late practice. The gallery shows famous works while asking how they became famous.", asideTitle: "20 works", aside: "Images primarily come from open museum records and public-domain digital resources; every work retains an accessible source record." },
-  fr: { eyebrow: "Œuvres · Chefs-d’œuvre et galerie d’étude", title: "De l’image révolutionnaire à la couleur remémorée", lede: "Douze chefs-d’œuvre établissent l’image publique de Delacroix ; huit œuvres thématiques approfondissent littérature, voyage, couleur, religion et pratique tardive. La galerie montre les œuvres célèbres tout en demandant comment elles le sont devenues.", asideTitle: "20 œuvres", aside: "Les images proviennent principalement de notices muséales ouvertes et de ressources numériques du domaine public ; chaque œuvre conserve une notice source accessible." },
-};
-
 const commonCollection = { zh: "大都会艺术博物馆，纽约", en: "The Metropolitan Museum of Art, New York", fr: "The Metropolitan Museum of Art, New York" };
 
 const studyWorks = [
@@ -306,7 +301,7 @@ const studyWorks = [
   },
 ];
 
-export const works = [...featuredWorks, ...studyWorks];
+export const works = [...featuredWorks, ...studyWorks, ...expandedWorks];
 
 export const journal = {
   intro: {

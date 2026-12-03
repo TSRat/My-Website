@@ -1,3 +1,5 @@
+import { collectionUi } from "./collection-lab.js";
+
 export const comparisonPairs = [
   { key: "public", ids: ["liberty-leading-people", "massacre-chios"] },
   { key: "interior", ids: ["women-algiers", "jewish-wedding-morocco"] },
@@ -31,8 +33,8 @@ export const pierretOriginal = "Il faudrait avoir vingt bras et quarante-huit he
 
 export const studyUi = {
   zh: {
-    compare: "双图比较", writing: "日记与书信", notebooks: "1832 年旅行手稿",
-    first: "第一件作品", second: "第二件作品", apply: "比较作品", presets: "推荐组合",
+    compare: collectionUi.zh.compareTitle, writing: "日记与书信", notebooks: "1832 年旅行手稿",
+    apply: "比较作品", presets: "推荐组合",
     display: "图像显示", original: "原色", grayscale: "灰度", detail: "作品详情", enlarge: "放大",
     observation: "一种读法", catalogue: "馆藏记录", illustration: "图像来源",
     readDiary: "阅读当天的日记", folioGuide: "孔代博物馆 · 第 27 叶导览", weddingEvent: "查看婚礼时间线事件", missionContext: "了解这次外交出访",
@@ -47,8 +49,8 @@ export const studyUi = {
     interiorStudies: "卢浮宫 · 庭院建筑习作及油画关联", weddingEntry: "阅读 2 月 21 日的旅行笔记",
   },
   en: {
-    compare: "Compare Paintings", writing: "Diary and Letters", notebooks: "1832 Travel Notebooks",
-    first: "First painting", second: "Second painting", apply: "Compare selection", presets: "Suggested pairs",
+    compare: collectionUi.en.compareTitle, writing: "Diary and Letters", notebooks: "1832 Travel Notebooks",
+    apply: "Compare selection", presets: "Suggested pairs",
     display: "Image display", original: "Colour", grayscale: "Grayscale", detail: "Artwork details", enlarge: "Enlarge",
     observation: "One way to read the images", catalogue: "Collection record", illustration: "Image source",
     readDiary: "Read the diary entry", folioGuide: "Musée Condé · A closer look at folio 27", weddingEvent: "See the wedding on the timeline", missionContext: "Explore the diplomatic mission",
@@ -63,8 +65,8 @@ export const studyUi = {
     interiorStudies: "Louvre · Courtyard studies and the later painting", weddingEntry: "Read the 21 February travel notes",
   },
   fr: {
-    compare: "Comparer deux tableaux", writing: "Journal et lettres", notebooks: "Carnets de voyage de 1832",
-    first: "Premier tableau", second: "Second tableau", apply: "Comparer la sélection", presets: "Paires proposées",
+    compare: collectionUi.fr.compareTitle, writing: "Journal et lettres", notebooks: "Carnets de voyage de 1832",
+    apply: "Comparer la sélection", presets: "Paires proposées",
     display: "Affichage des images", original: "Couleur", grayscale: "Niveaux de gris", detail: "Notice de l’œuvre", enlarge: "Agrandir",
     observation: "Une lecture possible", catalogue: "Notice de collection", illustration: "Source de l’image",
     readDiary: "Lire l’entrée du Journal", folioGuide: "Musée Condé · Découvrir le folio 27", weddingEvent: "Voir la noce dans la chronologie", missionContext: "Découvrir la mission diplomatique",

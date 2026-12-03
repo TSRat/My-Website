@@ -19,7 +19,7 @@ test("Delacroix archive keeps its trilingual beginner-first research contract", 
   const manifest = JSON.parse(manifestText);
 
   assert.equal(periods.length, 6);
-  assert.equal(works.length, 20);
+  assert.ok(works.length >= 50);
   assert.equal(Object.keys(research.biographyChapters).length, 6);
   assert.equal(research.timelineEventDetails.length, 29);
   assert.equal(research.journalReadings.length, 5);
@@ -216,4 +216,55 @@ test("each timeline event has two unique, localized readings, including curated 
   assert.doesNotMatch(timelineCopy["1815-empire-ends"].zh.before, /生父|塔列朗/);
   assert.doesNotMatch(app, /periodContext\[/);
   assert.match(app, /renderCuratedChronology\(curated, sectionHeadingTag\)/);
+});
+
+test("each added object has a unique museum record, localized label and mirrored reproduction", async () => {
+  const [{ works }, { expandedWorks }, { workKind }] = await Promise.all([
+    import("../sites/delacroix-archive/data.js"),
+    import("../sites/delacroix-archive/expanded-works.js"),
+    import("../sites/delacroix-archive/collection-lab.js"),
+  ]);
+  assert.equal(new Set(works.map(({ id }) => id)).size, works.length);
+  assert.ok(works.filter((work) => workKind(work) !== "print").length >= 50);
+  assert.equal(new Set(expandedWorks.map(({ source }) => source)).size, expandedWorks.length);
+  const accessionKeys = expandedWorks.map(({ provenance, accession }) => `${provenance.authority}/${accession}`);
+  assert.equal(new Set(accessionKeys).size, expandedWorks.length);
+  for (const work of expandedWorks) {
+    assert.ok(work.accession && work.provenance.artistStatement.includes("Delacroix"), work.id);
+    assert.ok(work.provenance.objectId && work.provenance.record.startsWith("https://"), work.id);
+    assert.ok(work.provenance.imageSource.startsWith("https://"), work.id);
+    assert.match(work.provenance.rights, /^(CC0|Public[- ]domain)$/i, work.id);
+    assert.ok(work.imageSize.width > 0 && work.imageSize.height > 0, work.id);
+    for (const field of ["title", "date", "collection", "medium", "summary", "analysis"]) {
+      assert.ok(["zh", "en", "fr"].every((language) => work[field][language]?.trim()), `${work.id}: ${field}`);
+    }
+    const imagePath = work.image.slice(2);
+    assert.deepEqual(
+      await readFile(repoFile("sites/delacroix-archive/" + imagePath)),
+      await readFile(repoFile("DELACROIX-ARCHIVE/" + imagePath)),
+      work.id,
+    );
+  }
+});
+
+test("multi-artwork viewing guides and companion links resolve to existing images", async () => {
+  const [{ works }, { labExperiments, labPairs }, { resolveComparison }] = await Promise.all([
+    import("../sites/delacroix-archive/data.js"),
+    import("../sites/delacroix-archive/collection-lab.js"),
+    import("../sites/delacroix-archive/studies-data.js"),
+  ]);
+  assert.equal(Object.keys(labExperiments).length, 10);
+  for (const [id, experiment] of Object.entries(labExperiments)) {
+    assert.ok(works.some((work) => work.id === id), id);
+    assert.ok(experiment.paths.length, id);
+    assert.ok(experiment.paths.every((path) => path.length > 1 && path.flat().every((point) => point >= 0 && point <= 1)), id);
+    if (id === "liberty-leading-people") continue;
+    for (const field of ["question", "guide", "observation"]) {
+      assert.ok(["zh", "en", "fr"].every((language) => experiment[field][language]?.trim()), `${id}: ${field}`);
+    }
+  }
+  for (const { ids } of labPairs) {
+    const { left, right } = resolveComparison(works, ...ids);
+    assert.deepEqual([left.id, right.id], ids);
+  }
 });

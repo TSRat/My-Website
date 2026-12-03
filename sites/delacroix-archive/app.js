@@ -18,6 +18,7 @@ import { comparisonImages, comparisonPairs, studyUi } from "./studies-data.js";
 import { studyCopy } from "./study-copy.js";
 import { signaturePath, signatureViewBox } from "./signature.js";
 import { designCopy } from "./design-copy.js";
+import { collectionUi, labExperiments, labPairs, workKind } from "./collection-lab.js";
 
 const studioRoutes = ["life", "timeline", "journal", "sources"];
 const galleryRoutes = ["works", "work", "exhibition"];
@@ -33,16 +34,18 @@ const state = {
   journalPeriod: localStorage.getItem("delacroix-journal-period") || "1822",
   expandedEvent: null,
   workFilter: "all",
+  mediumFilter: "all",
   detailTab: "overview",
   workReadingOpen: false,
   observeMode: "color",
   observeTask: null,
   observeStep: "choose",
   labMode: "colour",
+  labWorkId: null,
   labOverlay: false,
   labObservationOpen: false,
   comparisonMode: "colour",
-  comparisonSubmitTarget: null,
+  viewSubmit: null,
   saved: new Set(JSON.parse(localStorage.getItem("delacroix-saved") || "[]")),
   pendingSearchTarget: null,
 };
@@ -120,7 +123,7 @@ function applyWidowProtection() {
   document
     .querySelectorAll("h1, h2, h3, p, li, dd, figcaption, .study-dossier blockquote, .page-aside, .editor-note, .site-footer span, .source-usage a, .event-toggle strong, .period-button > span:last-child, .studio-nav a > span")
     .forEach((element) => {
-      if (state.lang === "zh" && element.matches("p, .event-toggle strong, .study-dossier blockquote")) protectBookTitles(element);
+      if (state.lang === "zh" && element.matches(".work-detail-copy h1, .work-card h2, p, .event-toggle strong, .study-dossier blockquote")) protectBookTitles(element);
       protectTextEnd(element);
     });
 }
@@ -133,7 +136,7 @@ function protectBookTitles(element) {
     const nodes = parts.map((part, index) => {
       if (index % 2 === 0) return document.createTextNode(part);
       const title = document.createElement("span");
-      title.className = "no-widow";
+      title.className = element.matches("h1, h2") ? "title-unit" : "no-widow";
       title.textContent = part;
       return title;
     });
@@ -142,6 +145,7 @@ function protectBookTitles(element) {
 }
 
 function localizedDate(value) {
+  if (typeof value === "object") return text(value);
   if (state.lang === "zh") return value;
   const comma = state.lang === "fr" ? " et " : " and ";
   return value.replace("约", state.lang === "fr" ? "vers " : "ca. ").replace("、", comma);
@@ -455,21 +459,61 @@ function renderExhibition() {
   </article>`;
 }
 
-function renderMuseumLab() {
+function artworkDimensions(work) {
+  if (!work.imageSize) return "";
+  const { width, height } = work.imageSize;
+  return `width="${width}" height="${height}"`;
+}
+
+function labWork(id) {
+  return getWork(id) || getWork(exhibition.workId);
+}
+
+function compareWithWork(work) {
+  const pair = [...labPairs, ...comparisonPairs].find(({ ids }) => ids.includes(work.id));
+  const companion = pair?.ids.find((id) => id !== work.id);
+  return comparisonHref(companion ? [work.id, companion] : [work.id]);
+}
+
+function renderMuseumLab(id) {
   const m = museumUi[state.lang];
-  const copy = exhibitionCopy[state.lang];
-  const work = getWork(exhibition.workId);
+  const t = currentUI();
+  const labels = collectionUi[state.lang];
+  const exhibit = exhibitionCopy[state.lang];
+  const work = labWork(id);
+  const isLiberty = work.id === exhibition.workId;
+  const experiment = labExperiments[work.id];
+  const guide = experiment?.paths;
+  const prompt = experiment?.question || (work.provenance ? work.analysis : null);
+  const question = isLiberty ? exhibit.question : (text(prompt) || labels.openQuestion);
+  const observation = isLiberty ? exhibit.labObservation : text(experiment?.observation);
+  const guideText = isLiberty ? exhibit.overlayDescription : text(experiment?.guide);
   const modes = [["colour", m.original], ["grayscale", m.grayscale]];
+  const workOption = (item) => `<option value="${item.id}" ${work.id === item.id ? "selected" : ""}>${e(text(item.title))}</option>`;
+  const choices = [...works].sort((a, b) => text(a.title).localeCompare(text(b.title), state.lang));
+  const guided = Object.keys(labExperiments).map(getWork);
+  const guidedIds = new Set(guided.map((item) => item.id));
+  const asset = comparisonImages[work.id] || work.image;
   return `<article class="page theme-work museum-lab">
     <div class="page-shell museum-page-shell">
       <header class="exhibition-heading"><p class="eyebrow">${e(m.lab)}</p>
-        <h1 class="page-title">${e(copy.labHeading)}</h1>
+        <h1 class="page-title">${e(exhibit.labHeading)}</h1>
       </header>
+      <form class="lab-work-picker" data-lab-work>
+        <label>${e(labels.chooseWork)}
+          <select name="work">
+            <optgroup label="${e(labels.guided)}">${guided.map(workOption).join("")}</optgroup>
+            <optgroup label="${e(labels.otherWorks)}">${choices.filter((item) => !guidedIds.has(item.id)).map(workOption).join("")}</optgroup>
+          </select>
+        </label>
+        <button class="line-button" type="submit">${e(labels.showWork)}</button>
+      </form>
       <div class="museum-lab-layout">
         <figure class="museum-artwork lab-figure">
           <div class="lab-image" data-lab-display="${state.labMode}">
-            <img src="${work.image}" width="1920" height="1541" alt="${e(copy.imageAlt)}" decoding="async">
-            <canvas width="960" height="771" aria-hidden="true" data-lab-guide ${state.labOverlay ? "" : "hidden"}></canvas>
+            <img src="${e(asset)}" ${isLiberty ? 'width="1920" height="1541"' : artworkDimensions(work)} alt="${e(isLiberty ? exhibit.imageAlt : text(work.title))}" decoding="async">
+            ${guide ? `<canvas aria-hidden="true" data-lab-guide ${state.labOverlay ? "" : "hidden"}></canvas>` : ""}
+            <button class="zoom-button" type="button" data-enlarge="${work.id}" aria-label="${e(t.enlarge)}">＋</button>
           </div>
           <figcaption>${artworkCaption(work)}</figcaption>
         </figure>
@@ -477,25 +521,25 @@ function renderMuseumLab() {
           <div class="lab-controls">
             <fieldset class="lab-mode">
               <legend>${e(m.imageMode)}</legend>
-              <div>${modes.map(([id, label]) => `<label><input type="radio" name="museum-lab-mode" value="${id}" ${state.labMode === id ? "checked" : ""}>${e(label)}</label>`).join("")}</div>
+              <div>${modes.map(([mode, label]) => `<label><input type="radio" name="museum-lab-mode" value="${mode}" ${state.labMode === mode ? "checked" : ""}>${e(label)}</label>`).join("")}</div>
             </fieldset>
             <div class="lab-secondary-actions">
-              <button class="lab-guide-toggle filter-button" type="button" data-lab-toggle aria-pressed="${state.labOverlay}" aria-controls="museum-lab-guide-text">${e(m.overlay)}</button>
-              <a class="line-button" href="#/compare">${e(studyUi[state.lang].compare)}</a>
+              ${guide ? `<button class="lab-guide-toggle filter-button" type="button" data-lab-toggle aria-pressed="${state.labOverlay}" aria-controls="museum-lab-guide-text">${e(m.overlay)}</button>` : ""}
+              <a class="line-button" href="${compareWithWork(work)}">${e(studyUi[state.lang].compare)}</a>
             </div>
           </div>
-          <p id="museum-lab-guide-text" class="lab-guide-text" ${state.labOverlay ? "" : "hidden"}>${e(copy.overlayDescription)}</p>
-          <p class="lab-method">${e(m.digitalImage)}</p>
+          ${guide ? `<p id="museum-lab-guide-text" class="lab-guide-text" ${state.labOverlay ? "" : "hidden"}>${e(guideText)}</p>` : ""}
+          <p class="lab-method">${e(guide ? m.digitalImage : labels.digitalOnly)}</p>
           <section class="reading-paper lab-question">
-            <h2>${e(copy.question)}</h2>
-            <details data-lab-observation ${state.labObservationOpen ? "open" : ""}>
+            <h2>${e(question)}</h2>
+            ${observation ? `<details data-lab-observation ${state.labObservationOpen ? "open" : ""}>
               <summary>${e(m.showObservation)}</summary>
-              <p>${e(copy.labObservation)}</p>
-            </details>
+              <p>${e(observation)}</p>
+            </details>` : ""}
           </section>
           <div class="lab-next">
-            <a href="#/timeline/${exhibition.eventId}">${e(m.historyEvent)} <span aria-hidden="true">→</span></a>
-            <a href="${exhibitionSources["louvre-liberty"].url}" target="_blank" rel="noopener noreferrer">${e(text(exhibitionSources["louvre-liberty"].label))} <span aria-hidden="true">↗</span></a>
+            ${isLiberty ? `<a href="#/timeline/${exhibition.eventId}">${e(m.historyEvent)} <span aria-hidden="true">→</span></a>` : `<a href="#/work/${work.id}">${e(m.viewWork)} <span aria-hidden="true">→</span></a>`}
+            <a href="${e(work.source)}" target="_blank" rel="noopener noreferrer">${e(isLiberty ? text(exhibitionSources["louvre-liberty"].label) : t.museumRecord)} <span aria-hidden="true">↗</span></a>
             <a href="#/work/${work.id}/observe">${e(m.advanced)} <span aria-hidden="true">→</span></a>
           </div>
         </div>
@@ -504,40 +548,55 @@ function renderMuseumLab() {
   </article>`;
 }
 
-function bindMuseumLab() {
-  const canvas = main.querySelector("[data-lab-guide]");
-  if (!canvas) return;
-  const frame = main.querySelector(".lab-image");
-  const guideText = main.querySelector("#museum-lab-guide-text");
-  const toggle = main.querySelector("[data-lab-toggle]");
-  const observation = main.querySelector("[data-lab-observation]");
+function drawLabGuide(canvas, image, paths) {
+  if (!image.naturalWidth) return;
+  canvas.width = 1000;
+  canvas.height = Math.round(1000 * image.naturalHeight / image.naturalWidth);
   const ctx = canvas.getContext("2d");
-  if (ctx) {
-    // Approximate points on this digital image: foreground, flag, foreground.
-    const points = [[.12, .81], [.51, .055], [.91, .81]];
-    ctx.beginPath();
-    points.forEach(([x, y]) => ctx.lineTo(x * canvas.width, y * canvas.height));
-    ctx.closePath();
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = "#241506";
-    ctx.stroke();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "#ffe09a";
-    ctx.stroke();
+  if (!ctx) return;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const path of paths) {
+    const [[startX, startY], ...points] = path;
+    ctx.moveTo(startX * canvas.width, startY * canvas.height);
+    for (const [x, y] of points) ctx.lineTo(x * canvas.width, y * canvas.height);
   }
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "#241506";
+  ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#ffe09a";
+  ctx.stroke();
+}
+
+function bindMuseumLab() {
+  const picker = main.querySelector("[data-lab-work]");
+  if (!picker) return;
+  picker.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitViewingRoute(`#/lab/${picker.elements.work.value}`, ".lab-work-picker button");
+  });
+  const frame = main.querySelector(".lab-image");
   main.querySelectorAll('input[name="museum-lab-mode"]').forEach((control) => control.addEventListener("change", () => {
     state.labMode = control.value;
     frame.dataset.labDisplay = control.value;
   }));
+  const observation = main.querySelector("[data-lab-observation]");
+  observation?.addEventListener("toggle", () => { state.labObservationOpen = observation.open; });
+  const canvas = main.querySelector("[data-lab-guide]");
+  if (!canvas) return;
+  const image = frame.querySelector("img");
+  const paths = labExperiments[state.labWorkId].paths;
+  if (image.complete) drawLabGuide(canvas, image, paths);
+  else image.addEventListener("load", () => drawLabGuide(canvas, image, paths), { once: true });
+  const guideText = main.querySelector("#museum-lab-guide-text");
+  const toggle = main.querySelector("[data-lab-toggle]");
   toggle.addEventListener("click", () => {
     state.labOverlay = !state.labOverlay;
     toggle.setAttribute("aria-pressed", String(state.labOverlay));
     canvas.hidden = !state.labOverlay;
     guideText.hidden = !state.labOverlay;
-  });
-  observation.addEventListener("toggle", () => {
-    state.labObservationOpen = observation.open;
   });
 }
 
@@ -638,20 +697,23 @@ function renderWorks() {
   const m = museumUi[state.lang];
   const t = currentUI();
   const local = returningReaderCopy();
+  const collection = collectionUi[state.lang];
+  const categories = { ...t.categories, ...collection.categories };
   const localWorks = works.filter((work) => state.saved.has(work.id) || workHasNote(work.id));
-  const filtered = state.workFilter === "all"
+  const bySubject = state.workFilter === "all"
     ? works
     : state.workFilter === "local"
       ? localWorks
       : works.filter((work) => work.category === state.workFilter);
-  const categoryButtons = ["all", ...Object.keys(t.categories)]
-    .map((category) => `<button class="filter-button" type="button" data-filter="${category}" aria-pressed="${category === state.workFilter}">${e(category === "all" ? t.all : t.categories[category])}</button>`)
+  const filtered = state.mediumFilter === "all" ? bySubject : bySubject.filter((work) => workKind(work) === state.mediumFilter);
+  const categoryButtons = ["all", ...Object.keys(categories)]
+    .map((category) => `<button class="filter-button" type="button" data-filter="${category}" aria-pressed="${category === state.workFilter}">${e(category === "all" ? t.all : categories[category])}</button>`)
     .join("");
   return `
     <article class="page theme-work gallery-page">
       <div class="page-shell">
         <header class="room-intro">
-          <h1 class="page-title">${e(m.gallery)}</h1><p class="lede">${e(designCopy[state.lang].galleryIntro)}</p>
+          <h1 class="page-title">${e(m.gallery)}</h1><p class="lede">${e(collection.galleryIntro)}</p>
         </header>
         <div class="gallery-toolbar">
           <div class="filter-list" role="group" aria-label="${e(t.nav.works)}">
@@ -660,6 +722,12 @@ function renderWorks() {
           </div>
           <div class="gallery-toolbar-meta">
             <span class="result-count" aria-live="polite">${filtered.length} ${e(t.result)}</span>
+            <label class="gallery-medium"><span class="sr-only">${e(collection.medium)}</span>
+              <select data-medium-filter>
+                <option value="all">${e(collection.allMedia)}</option>
+                ${Object.entries(collection.media).map(([id, label]) => `<option value="${id}" ${state.mediumFilter === id ? "selected" : ""}>${e(label)}</option>`).join("")}
+              </select>
+            </label>
             <a class="gallery-exhibition-link" href="#/exhibition/${exhibition.id}">
               <span>${e(exhibitionCopy[state.lang].title)}</span><span aria-hidden="true">→</span>
             </a>
@@ -678,7 +746,7 @@ function renderWorks() {
               </button>
             </article>`;
           }).join("")}
-        </div>` : `<div class="gallery-zero-state" role="status"><p>${e(local.empty)}</p><button class="line-button" type="button" data-filter="all">${e(local.showAll)}</button></div>`}
+        </div>` : `<div class="gallery-zero-state" role="status"><p>${e(state.workFilter === "local" && !localWorks.length ? local.empty : collection.noMatches)}</p><button class="line-button" type="button" data-reset-filters>${e(local.showAll)}</button></div>`}
       </div>
     </article>`;
 }
@@ -702,6 +770,20 @@ function tabContent(work) {
       </div>
     </div></section>`;
   }
+  if (work.provenance) {
+    if (state.detailTab === "analysis") {
+      return `<section class="analysis-panel"><div class="analysis-body">
+        <h2>${e(collectionUi[state.lang].lookingPrompt)}</h2><p>${e(text(work.analysis))}</p>
+      </div></section>`;
+    }
+    return `<section class="analysis-panel"><div class="analysis-body">
+      <h2>${e(t.evidence)}</h2>
+      <ul class="work-source-links">
+        <li><a href="${e(work.source)}" target="_blank" rel="noopener noreferrer">${e(t.museumRecord)} · ${e(work.accession)} <span aria-hidden="true">↗</span></a></li>
+        <li><a href="${e(work.provenance.imageRecord || work.provenance.imageSource)}" target="_blank" rel="noopener noreferrer">${e(studyUi[state.lang].illustration)} <span aria-hidden="true">↗</span></a></li>
+      </ul>
+    </div></section>`;
+  }
   const content = state.detailTab === "overview" ? text(work.analysis) : state.detailTab === "analysis" ? text(work.analysis) : text(work.context);
   const heading = t.tabs[state.detailTab];
   const evidenceItems = [
@@ -721,17 +803,18 @@ function renderWork(id) {
   const work = works.find((item) => item.id === id) || works[0];
   const saved = state.saved.has(work.id);
   const copy = work.id === exhibition.workId ? exhibitionCopy[state.lang] : null;
-  const pair = comparisonPairs.find(({ ids }) => ids.includes(work.id));
+  const pair = [...labPairs, ...comparisonPairs].find(({ ids }) => ids.includes(work.id));
+  const category = t.categories[work.category] || collectionUi[state.lang].categories[work.category];
   return `<article class="page theme-work">
     <div class="page-shell museum-page-shell">
       <button class="line-button work-back" type="button" data-route="works">${e(m.backGallery)}</button>
       <div class="work-detail-header">
-        <figure class="work-hero-image"><img src="${work.image}" alt="${e(copy?.imageAlt || text(work.title))}" ${copy ? 'width="1920" height="1541"' : ""} /><button class="zoom-button" type="button" data-enlarge="${work.id}" aria-label="${e(t.enlarge)}">＋</button></figure>
-        <div class="work-detail-copy"><p class="eyebrow">${e(t.categories[work.category])}</p><h1>${e(text(work.title))}</h1>
-          <dl class="object-data"><div><dt>${e(t.date)}</dt><dd>${e(localizedDate(work.date))}</dd></div><div><dt>${e(t.medium)}</dt><dd>${e(text(work.medium))}</dd></div><div><dt>${e(t.dimensions)}</dt><dd>${e(localizedDimensions(work.dimensions))}</dd></div><div><dt>${e(t.collection)}</dt><dd>${e(text(work.collection))}</dd></div>${work.accession ? `<div><dt>${e(m.accession)}</dt><dd>${e(work.accession)}</dd></div>` : ""}<div><dt>${e(t.rights)}</dt><dd>${e(t.publicDomain)}</dd></div></dl>
+        <figure class="work-hero-image"><img src="${work.image}" alt="${e(copy?.imageAlt || text(work.title))}" ${copy ? 'width="1920" height="1541"' : artworkDimensions(work)} /><button class="zoom-button" type="button" data-enlarge="${work.id}" aria-label="${e(t.enlarge)}">＋</button></figure>
+        <div class="work-detail-copy"><p class="eyebrow">${e(category)}</p><h1>${e(text(work.title))}</h1>
+          <dl class="object-data"><div><dt>${e(t.date)}</dt><dd>${e(localizedDate(work.date))}</dd></div><div><dt>${e(t.medium)}</dt><dd>${e(text(work.medium))}</dd></div>${work.dimensions ? `<div><dt>${e(t.dimensions)}</dt><dd>${e(localizedDimensions(work.dimensions))}</dd></div>` : ""}<div><dt>${e(t.collection)}</dt><dd>${e(text(work.collection))}</dd></div>${work.accession ? `<div><dt>${e(m.accession)}</dt><dd>${e(work.accession)}</dd></div>` : ""}<div><dt>${e(t.rights)}</dt><dd>${e(work.provenance?.rights === "CC0" ? "CC0" : t.publicDomain)}</dd></div></dl>
           <button class="save-button" type="button" data-save="${work.id}" aria-pressed="${saved}">${e(saved ? t.saved : t.save)}</button>
-          ${copy ? `<a class="line-button work-to-lab" href="#/lab/${work.id}">${e(m.openLab)}</a>` : ""}
-          ${pair ? `<a class="line-button work-to-lab" href="${comparisonHref(pair.ids)}">${e(studyUi[state.lang].compare)}</a>` : ""}
+          <a class="line-button work-to-lab" href="#/lab/${work.id}">${e(m.openLab)}</a>
+          ${pair ? `<a class="line-button work-to-lab" href="${compareWithWork(work)}">${e(studyUi[state.lang].compare)}</a>` : ""}
         </div>
       </div>
       ${copy ? `<div class="reading-paper work-reading">
@@ -742,7 +825,7 @@ function renderWork(id) {
         </aside>
       </div>` : `<div class="reading-paper work-reading"><div class="museum-reading-body"><p class="summary">${e(text(work.summary))}</p></div><aside class="exhibition-side"><a href="${e(work.source)}" target="_blank" rel="noopener noreferrer">${e(t.museumRecord)} <span aria-hidden="true">↗</span></a></aside></div>`}
       ${copy ? `<details class="work-original-reading" ${state.workReadingOpen ? "open" : ""}><summary>${e(m.advanced)}</summary>` : ""}
-      <div class="detail-tabs" role="tablist">${Object.entries(t.tabs).map(([key, label]) => `<button class="tab-button" type="button" role="tab" data-tab="${key}" aria-selected="${state.detailTab === key}">${e(label)}</button>`).join("")}</div>
+      <div class="detail-tabs" role="tablist">${Object.entries(t.tabs).filter(([key]) => !work.provenance || key !== "overview").map(([key, label]) => `<button class="tab-button" type="button" role="tab" data-tab="${key}" aria-selected="${state.detailTab === key}">${e(work.provenance && key === "context" ? t.evidence : label)}</button>`).join("")}</div>
       ${tabContent(work)}
       ${copy ? "</details>" : ""}
     </div>
@@ -934,7 +1017,8 @@ function render({ control = null } = {}) {
   const routeChanged = previousRouteKey !== null && previousRouteKey !== nextRouteKey;
   const routeOpened = previousRouteKey === null || routeChanged;
   if (route.page === "work" && routeOpened) {
-    state.detailTab = route.panel === "observe" ? "observe" : "overview";
+    const work = getWork(route.id);
+    state.detailTab = route.panel === "observe" ? "observe" : work?.provenance ? "analysis" : "overview";
     state.workReadingOpen = route.panel === "observe";
     state.observeTask = null;
     state.observeMode = "color";
@@ -948,6 +1032,14 @@ function render({ control = null } = {}) {
       localStorage.setItem("delacroix-timeline-period", state.timelinePeriod);
     }
   }
+  if (route.page === "lab") {
+    const work = labWork(route.id);
+    if (state.labWorkId !== work.id) {
+      state.labOverlay = false;
+      state.labObservationOpen = false;
+    }
+    state.labWorkId = work.id;
+  }
   state.route = route.page;
   state.routeKey = nextRouteKey;
   setTheme(route.page);
@@ -955,7 +1047,7 @@ function render({ control = null } = {}) {
   if (route.page === "home") main.innerHTML = renderHome();
   else if (route.page === "studio") main.innerHTML = renderStudio();
   else if (route.page === "exhibition") main.innerHTML = renderExhibition();
-  else if (route.page === "lab") main.innerHTML = renderMuseumLab();
+  else if (route.page === "lab") main.innerHTML = renderMuseumLab(route.id);
   else if (route.page === "compare") main.innerHTML = renderComparison(studyView(), route.id, route.panel, state.comparisonMode);
   else if (route.page === "writing") main.innerHTML = renderWriting(studyView());
   else if (route.page === "notebooks") main.innerHTML = renderNotebooks(studyView());
@@ -1003,7 +1095,8 @@ function render({ control = null } = {}) {
         record?.querySelector("summary")?.focus({ preventScroll: true });
         record?.scrollIntoView({ block: "start", behavior: "instant" });
       } else if (routeOpened && route.page === "work" && route.panel === "observe") {
-        const summary = main.querySelector(".work-original-reading > summary");
+        const summary = main.querySelector(".work-original-reading > summary, .observe-lab h2");
+        if (summary?.tagName === "H2") summary.tabIndex = -1;
         summary?.focus({ preventScroll: true });
         summary?.scrollIntoView({ block: "center", behavior: "instant" });
       } else if (control && Number.isFinite(controlY)) {
@@ -1047,6 +1140,15 @@ function bindPageEvents() {
     state.workFilter = button.dataset.filter;
     render({ control: `[data-filter="${CSS.escape(button.dataset.filter)}"]` });
   }));
+  main.querySelector("[data-medium-filter]")?.addEventListener("change", ({ currentTarget }) => {
+    state.mediumFilter = currentTarget.value;
+    render({ control: "[data-medium-filter]" });
+  });
+  main.querySelector("[data-reset-filters]")?.addEventListener("click", () => {
+    state.workFilter = "all";
+    state.mediumFilter = "all";
+    render({ control: '[data-filter="all"]' });
+  });
   document.querySelectorAll("[data-work]").forEach((button) => button.addEventListener("click", () => routeTo("work", button.dataset.work)));
   document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => {
     state.detailTab = button.dataset.tab;
@@ -1099,7 +1201,7 @@ function bindPageEvents() {
     const title = text(work.title);
     showImageDialog(button, {
       title,
-      src: (button.closest(".comparison-figure") && comparisonImages[work.id]) || work.image,
+      src: (button.closest(".comparison-figure, .lab-figure") && comparisonImages[work.id]) || work.image,
       alt: work.id === exhibition.workId ? exhibitionCopy[state.lang].imageAlt : title,
       caption: `${title} · ${localizedDate(work.date)} · ${text(work.collection)}`,
     });
@@ -1117,7 +1219,7 @@ function bindPageEvents() {
 }
 
 function studyView() {
-  return { e, text, localizedDate, lang: state.lang, museum: museumUi[state.lang], design: designCopy[state.lang] };
+  return { e, text, localizedDate, lang: state.lang, museum: museumUi[state.lang], design: designCopy[state.lang], collection: collectionUi[state.lang] };
 }
 
 function bindComparison() {
@@ -1132,10 +1234,7 @@ function bindComparison() {
   form.addEventListener("change", updateChoices);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const target = comparisonHref([left.value, right.value]);
-    if (left.value === right.value || target === window.location.hash) return;
-    state.comparisonSubmitTarget = target;
-    window.location.hash = target;
+    if (left.value !== right.value) submitViewingRoute(comparisonHref([left.value, right.value]), ".comparison-form button");
   });
   main.querySelectorAll(".comparison-frame").forEach((frame) => {
     const image = frame.querySelector("img");
@@ -1189,7 +1288,8 @@ function showImageDialog(button, { title, src, alt, caption }) {
   document.querySelector("#image-dialog-title").textContent = title;
   dialogImage.alt = alt;
   imageDialogSource = src;
-  imageDialog.dataset.imageMode = button.closest("[data-comparison-display]")?.dataset.comparisonDisplay || "colour";
+  imageDialog.dataset.imageMode = button.closest("[data-comparison-display]")?.dataset.comparisonDisplay
+    || button.closest("[data-lab-display]")?.dataset.labDisplay || "colour";
   document.querySelector("#image-dialog-caption").textContent = caption;
   imageDialogOpener = button;
   imageDialog.showModal();
@@ -1224,7 +1324,7 @@ function searchIndex() {
   const copy = studyCopy[state.lang];
   const rooms = museumUi[state.lang];
   return [
-    { route: "compare", title: labels.compare, context: copy.compareIntro, type: rooms.lab },
+    { route: "compare", title: labels.compare, context: collectionUi[state.lang].compareIntro, type: rooms.lab },
     { route: "writing", title: labels.writing, context: labels.pierret + " · " + labels.sand, keywords: copy.writingIntro, type: rooms.studio },
     { route: "notebooks", title: labels.notebooks, context: labels.chantilly + " · " + labels.tanger, keywords: copy.notebooksIntro, type: rooms.studio },
     ...periods.map((period) => {
@@ -1283,8 +1383,8 @@ function searchIndex() {
       route: "work",
       id: work.id,
       title: text(work.title),
-      context: `${localizedDate(work.date)} · ${text(work.medium)} · ${t.categories[work.category]}`,
-      keywords: `${text(work.summary)} ${text(work.analysis)} ${text(work.context)} ${text(work.collection)}`,
+      context: `${localizedDate(work.date)} · ${text(work.medium)} · ${t.categories[work.category] || collectionUi[state.lang].categories[work.category]}`,
+      keywords: `${text(work.summary)} ${text(work.analysis)} ${text(work.context) || ""} ${text(work.collection)}`,
       aliases: [...Object.values(work.title), ...(work.aliases || []), work.accession].filter(Boolean),
       type: types.work,
     })),
@@ -1373,9 +1473,15 @@ menuToggle.addEventListener("click", () => {
   if (open) requestAnimationFrame(() => nav.querySelector(".room-link")?.focus());
 });
 
+function submitViewingRoute(target, control) {
+  if (target === window.location.hash) return;
+  state.viewSubmit = { target, control };
+  window.location.hash = target;
+}
+
 window.addEventListener("hashchange", () => {
-  const control = state.comparisonSubmitTarget === window.location.hash ? ".comparison-form button" : null;
-  state.comparisonSubmitTarget = null;
+  const control = state.viewSubmit?.target === window.location.hash ? state.viewSubmit.control : null;
+  state.viewSubmit = null;
   render({ control });
 });
 window.addEventListener("online", renderChrome);
