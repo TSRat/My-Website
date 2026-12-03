@@ -67,6 +67,12 @@ body {
   display: block;
 }
 
+.title-unit {
+  display: inline-block;
+  max-inline-size: 100%;
+  text-wrap: balance;
+}
+
 html[lang="en"] body,
 html[lang="fr"] body {
   font-family: var(--serif-latin);
@@ -3064,6 +3070,45 @@ main h1:focus {
   cursor: pointer;
 }
 
+.gallery-toolbar-meta {
+  justify-content: flex-start;
+}
+
+.gallery-toolbar-meta .gallery-exhibition-link {
+  margin-inline-start: auto;
+}
+
+.gallery-medium {
+  max-width: 100%;
+  color: var(--page-text);
+  font: 500 14px/1.25 var(--sans);
+}
+
+.lab-work-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-meta-line) var(--space-inline-pair);
+  width: min(100%, 680px);
+  margin-bottom: var(--space-panel-block);
+}
+
+.lab-work-picker label {
+  display: grid;
+  gap: var(--space-meta-line);
+  min-width: 0;
+  color: var(--page-text-accent);
+  font: 500 14px/1.25 var(--sans);
+}
+
+.lab-work-picker button {
+  text-align: start;
+}
+
+.lab-question h2:last-child {
+  margin-bottom: 0;
+}
+
 .comparison-controls {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -3093,7 +3138,9 @@ main h1:focus {
   color: var(--page-text-accent);
 }
 
-.comparison-form select {
+.comparison-form select,
+.lab-work-picker select,
+.gallery-medium select {
   width: 100%;
   min-height: 44px;
   padding-inline: 8px;

@@ -30,12 +30,12 @@ function comparisonFigure({ e, text, localizedDate, design }, work, labels) {
 }
 
 export function renderComparison(view, leftId, rightId, mode) {
-  const { e, lang, text, museum } = view;
+  const { e, lang, text, museum, collection } = view;
   const labels = studyUi[lang];
   const copy = studyCopy[lang];
   const { left, right, pair } = resolveComparison(works, leftId, rightId);
   const choices = [...works].sort((first, second) => text(first.title).localeCompare(text(second.title), lang));
-  const select = (side, selected, other) => `<label>${e(labels[side === "left" ? "first" : "second"])}
+  const select = (side, selected, other) => `<label>${e(collection[side === "left" ? "first" : "second"])}
     <select name="${side}">
       ${choices.map((item) => `<option value="${item.id}" ${item === selected ? "selected" : ""} ${item === other ? "disabled" : ""}>${e(text(item.title))}</option>`).join("")}
     </select>
@@ -43,7 +43,7 @@ export function renderComparison(view, leftId, rightId, mode) {
   const modes = [["colour", labels.original], ["grayscale", labels.grayscale]];
   return `<article class="page theme-work comparison-page"><div class="page-shell museum-page-shell">
     <header class="study-heading">
-      <a class="study-parent" href="#/lab"><span aria-hidden="true">←</span> ${e(museum.lab)}</a>
+      <a class="study-parent" href="#/lab/${left.id}"><span aria-hidden="true">←</span> ${e(museum.lab)}</a>
       <h1 class="page-title">${e(labels.compare)}</h1>
     </header>
     <div class="comparison-controls">
@@ -59,7 +59,7 @@ export function renderComparison(view, leftId, rightId, mode) {
       ${comparisonFigure(view, left, labels)}
       ${comparisonFigure(view, right, labels)}
     </div>
-    <p class="lede comparison-intro">${e(copy.compareIntro)}</p>
+    <p class="lede comparison-intro">${e(collection.compareIntro)}</p>
     <nav class="comparison-presets" aria-label="${e(labels.presets)}">
       <span aria-hidden="true">${e(labels.presets)}</span>
       ${comparisonPairs.map(({ key, ids }) => `<a href="${comparisonHref(ids)}" ${pair?.key === key ? 'aria-current="page"' : ""}>${e(copy[key + "Title"])}</a>`).join("")}

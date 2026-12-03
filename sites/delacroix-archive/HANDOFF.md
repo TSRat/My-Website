@@ -1,5 +1,28 @@
 # Delacroix archive handoff
 
+## 2026-12-03 local collection and laboratory expansion
+
+- Base `2d0f782`. Local branch `codex/delacroix-collection-20261203`. The preview runs at
+  <http://127.0.0.1:47129/My-Website/DELACROIX-ARCHIVE/>.
+- The gallery has 56 artist-authored catalogue objects: 29 paintings and murals,
+  23 drawings and watercolours, and four original prints. The 36 additions in
+  `expanded-works.js` retain the institution, accession, institutional data,
+  original media record, and locally served reproduction. The Chicago records
+  use separately identified public-domain Wikimedia reproductions. The other
+  new images come from the Cleveland and Metropolitan museum open catalogues.
+- The gallery combines subject and medium filters. Global search indexes
+  localized titles and accessions. New object records link directly to their
+  specific collection and image sources.
+- `#/lab` remains the Liberty exercise. `#/lab/:id` enables the basic colour,
+  grayscale and image enlargement tools for all 56 works. Ten works have
+  dedicated observations and adjustable composition guides. Related works can
+  open as a comparison pair, and both comparison selectors include the entire
+  collection. Changing language keeps the current artwork.
+- Rebuild through `npm run build:delacroix`. Run the nine Delacroix readiness
+  checks and use the build and browser evidence in Obsidian
+  `07 输出/Delacroix/馆藏扩展证据`. Remote release and final release
+  validation are pending outside this local delivery.
+
 ## 2026-12-03 digital museum release candidate
 
 - Publish the four museum implementation commits through the existing GitHub
