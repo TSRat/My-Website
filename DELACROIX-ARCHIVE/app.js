@@ -136,7 +136,7 @@ function protectBookTitles(element) {
     const nodes = parts.map((part, index) => {
       if (index % 2 === 0) return document.createTextNode(part);
       const title = document.createElement("span");
-      title.className = element.matches("h1, h2") ? "title-unit" : "no-widow";
+      title.className = element.matches("h1, h2, .comparison-title") ? "title-unit" : "no-widow";
       title.textContent = part;
       return title;
     });
