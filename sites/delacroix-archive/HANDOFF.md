@@ -1,5 +1,26 @@
 # Delacroix archive handoff
 
+## 2026-12-03 digital museum release candidate
+
+- Publish the four museum implementation commits through the existing GitHub
+  Pages Actions workflow. The public path remains
+  <https://tsrat.github.io/My-Website/DELACROIX-ARCHIVE/>.
+- Implementation at `020a7b8` includes the three-room navigation, the
+  1830 exhibition, the painting comparison and studio readings, unique
+  readings for 29 timeline dossiers, and the subsequent design audit fixes.
+- Updated scope covers this project's maintained source, generated mirror,
+  dedicated tests and portfolio registry row.
+- Rebuilt the mirror with `npm run build:delacroix` and checked Pages with
+  `npm run build:pages` and `npm run validate:pages`. The final museum files
+  match the generated Pages directory. The Delacroix readiness suite passes
+  seven tests. The preceding edition's complete local browser evidence is
+  recorded in the project notes.
+- Release branch `codex/delacroix-museum-20261202`, based on `fddf12e`.
+  Use the branch PR for the immutable review snapshot and the Pages workflow
+  run for production deployment evidence. Device-specific rendering and
+  first-time visitor interviews are outside this release check.
+
+
 ## 2026-12-03 local timeline editorial and design review
 
 - Antigravity rewrote the two reading sections for all 29 timeline events in
