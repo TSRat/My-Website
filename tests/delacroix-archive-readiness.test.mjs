@@ -134,7 +134,8 @@ test("Delacroix bounded redesign keeps exact destinations, local privacy, and th
   assert.match(css, /\.timeline-event-heading\s*\{\s*margin:\s*0;/s);
 
   const workContentRenderer = app.slice(app.indexOf("function tabContent(work)"), app.indexOf("function renderWork(id)"));
-  assert.match(workContentRenderer, /state\.detailTab === "overview" \? text\(work\.analysis\)/);
+  assert.match(workContentRenderer, /state\.detailTab === "overview" \? text\(work\.overview\)/);
+  assert.match(workContentRenderer, /state\.detailTab === "analysis" \? text\(work\.analysis\)/);
   assert.doesNotMatch(workContentRenderer, /state\.detailTab === "overview" \? `<p>/);
   assert.doesNotMatch(workContentRenderer, /work\.summary/);
 

@@ -33,8 +33,17 @@ replace this project's art direction.
 
 - Desktop uses editorial split layouts; 390px and other narrow widths collapse
   into one readable column without horizontal overflow.
+- On short landscape viewports, place the signature beside the dates above the name with the portrait on the right when space allows.
+- Keep 16px between paired actions on narrow screens. Preserve both labels when hiding a decorative arrow to fit longer translations.
 - Touch targets are at least 44px, keyboard focus is visible, images have
   localized alternatives, and dialogs have names and Escape behaviour.
 - `prefers-reduced-motion` removes nonessential movement.
 - A linked TSRat logo in the footer returns to The Living Atlas while preserving
   the Delacroix visual identity.
+
+## Reading and navigation details
+
+- Updated 2026-12-26 to show the full painting first on artwork pages and label the full-view control.
+- Typography sets `H1` to 56px max on section indexes and 54px on object pages (36px on mobile), `.chapter-question` to 32px desktop and 24px mobile, and body text to 17px desktop and 16px mobile.
+- Separate controls with at least 44 × 44 CSS px of space sit below headings, with warm paper surfaces for long reading, green for the timeline, blue for the lab, and Bordeaux for the homepage.
+- Keyboard navigation covers periods, tabs, and observation steps, paired with localized labels and horizontal scroll hints for period strips.

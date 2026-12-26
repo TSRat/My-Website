@@ -23,13 +23,17 @@ npm run build:pages
 npm run validate:pages
 ```
 
+The shared GitHub Pages packaging step copies only missing files with `force: false`. When rebuilding a preview in the same output directory, use a new empty preview directory or a clean workspace and verify that the packaged output matches the uppercase mirror. Do not delete or modify existing human-authored work.
+
 ## Runtime
 
 - `index.html` is the semantic shell.
-- `app.js` owns hash routing, progressive rendering, dialogs, filters and local
-  reading state.
-- `data.js`, `featured-works.js` and `research-content.js` are the multilingual
-  content and evidence records.
+- `app.js` orchestrates hash routing alongside `archive-routes.js`, which parses `#/life/:period`, `#/timeline/period/:period`, `#/timeline/open/:id`, `#/timeline/:id` for dedicated dossiers, `#/journal/:group/:index` with zero-based indexing, and `#/sources/:source` while checking known IDs so invalid addresses show recovery without opening a substitute or writing state.
+- `viewing-controls.js` manages image decoding with pending and retry states plus request cancellation coordinated with `studies.js` and `app.js`, waiting for decode on explicit applies, keeping the previous image and label on error, and falling back to alt text with retry when an initial image fails.
+- `reader-position.js` restores gallery filters, scroll position, and focus on back navigation, while `reader-copy.js` supplies localized UX copy for empty-search recovery and public object link copying.
+- `#/sources/terms` and `#/sources/terms/:key` provide links and global search results for 15 concepts and their related events.
+- `reader-storage.js` and `app.js` share one browser-local note per work between the artwork page and `#/work/:id/observe`, keeping drafts copyable on failure, preserving malformed data and confirming saves via read-back. The editor asks before overwriting a note or leaving with unsaved changes.
+- Collection and study modules in `data.js`, `featured-works.js`, `research-content.js`, and `studies.js` cover 56 works available for grayscale viewing and side-by-side comparison (29 paintings or murals, 23 drawings/watercolours, 4 prints), 10 guided studies, separated trilingual overview and formal reading tabs on 20 works (12 featured and 8 study works revised in this pass) alongside a trilingual summary and looking prompt on the other 36 works with sources and identifiers including in situ murals, visible study provenance across 6 periods, 29 events, and 11 readings, editorial numbers separate from collection IDs, an offline notice without a service worker, and the generated `DELACROIX-ARCHIVE` mirror.
 - `styles.css` owns the three-room palette and responsive system.
 - All publication images are local under `assets/`; museum and catalogue links
   are reader-initiated external destinations.
