@@ -11,21 +11,21 @@ function recordLink(e, label, url) {
   return `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(label)} <span aria-hidden="true">↗</span></a>`;
 }
 
-function comparisonFigure({ e, text, localizedDate, design }, work, labels) {
+function comparisonFigure({ e, text, localizedDate }, work, labels) {
   const title = text(work.title);
   const metadata = [localizedDate(work.date), text(work.collection), work.accession].filter(Boolean);
   return `<figure class="comparison-figure">
     <div class="comparison-frame">
-      <img src="${e(comparisonImages[work.id] || work.image)}" alt="${e(title)}" decoding="async">
-      <div class="comparison-fallback" hidden><button type="button" class="line-button">${e(design.retryImage)}</button></div>
+      <img data-displayed="${work.id}" src="${e(comparisonImages[work.id] || work.image)}" alt="${e(title)}" decoding="async">
     </div>
     <figcaption>
       <p class="comparison-title">${e(title)}</p>
       <p class="comparison-metadata">${metadata.map((value) => `<span>${e(value)}</span>`).join("")}</p>
       <div class="study-links">
-      <a href="#/work/${work.id}">${e(labels.detail)} <span aria-hidden="true">→</span></a>
-      <button type="button" class="study-image-button" data-enlarge="${work.id}" aria-label="${e(labels.enlarge)} · ${e(title)}">${e(labels.enlarge)}</button>
-    </div></figcaption>
+        <a href="#/work/${work.id}">${e(labels.detail)} <span aria-hidden="true">→</span></a>
+        <button type="button" class="study-image-button" data-enlarge="${work.id}" aria-label="${e(labels.enlarge)} · ${e(title)}">${e(labels.enlarge)}</button>
+      </div>
+    </figcaption>
   </figure>`;
 }
 
@@ -45,9 +45,10 @@ export function renderComparison(view, leftId, rightId, mode) {
     <header class="study-heading">
       <a class="study-parent" href="#/lab/${left.id}"><span aria-hidden="true">←</span> ${e(museum.lab)}</a>
       <h1 class="page-title">${e(labels.compare)}</h1>
+      <p class="lede">${e(view.label("compareLead"))}</p>
     </header>
     <div class="comparison-controls">
-      <fieldset class="lab-mode"><legend>${e(labels.display)}</legend><div>
+      <fieldset class="lab-mode" aria-label="${e(labels.display)}"><legend>${e(labels.display)}</legend><div>
         ${modes.map(([id, label]) => `<label><input type="radio" name="compare-image-mode" value="${id}" ${mode === id ? "checked" : ""}>${e(label)}</label>`).join("")}
       </div></fieldset>
       <form class="comparison-form" data-comparison-pair>

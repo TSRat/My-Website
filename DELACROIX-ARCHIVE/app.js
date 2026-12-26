@@ -1,4 +1,9 @@
-import { home, lifeIntro, periods, sourceIntro, ui, works } from "./data.js";
+import { bindArtworkRecovery, bindSelector, mountViewing, pendingWorks, wrapSelection } from "./viewing-controls.js";
+import { createReaderStorage } from "./reader-storage.js";
+import { createReadingPositions } from "./reader-position.js";
+import { readRoute } from "./archive-routes.js";
+import { readerCopy } from "./reader-copy.js";
+import { home, languages, lifeIntro, periods, ui, works } from "./data.js";
 import {
   biographyChapters,
   evidenceRefs,
@@ -25,13 +30,19 @@ const galleryRoutes = ["works", "work", "exhibition"];
 const studyRoutes = ["writing", "notebooks"];
 const labRoutes = ["lab", "compare"];
 
+const storage = createReaderStorage();
+const label = (key) => readerCopy[key][languages.indexOf(state.lang)];
+const drafts = new Map();
+const favoriteKey = "delacroix-saved";
+const preference = (key, items) => items.find(({ id }) => id === storage.getItem(key))?.id || items[0].id;
 const state = {
-  lang: ["zh", "en", "fr"].includes(localStorage.getItem("delacroix-language")) ? localStorage.getItem("delacroix-language") : "zh",
+  lang: languages.find((lang) => lang === storage.getItem("delacroix-language")) || "zh",
   route: "home",
   routeKey: null,
-  lifePeriod: localStorage.getItem("delacroix-life-period") || "1798-1815",
-  timelinePeriod: localStorage.getItem("delacroix-timeline-period") || "1798-1815",
-  journalPeriod: localStorage.getItem("delacroix-journal-period") || "1822",
+  lifePeriod: preference("delacroix-life-period", periods),
+  timelinePeriod: preference("delacroix-timeline-period", periods),
+  journalPeriod: preference("delacroix-journal-period", journalReadings),
+  sources: new Set(),
   expandedEvent: null,
   workFilter: "all",
   mediumFilter: "all",
@@ -46,13 +57,21 @@ const state = {
   labObservationOpen: false,
   comparisonMode: "colour",
   viewSubmit: null,
-  saved: new Set(JSON.parse(localStorage.getItem("delacroix-saved") || "[]")),
+  saved: storage.favorites(),
   pendingSearchTarget: null,
 };
 
+let confirmedFavorites = new Set(state.saved);
 const main = document.querySelector("#main");
 const header = document.querySelector("#site-header");
 const nav = document.querySelector("#primary-nav");
+function updateHeaderInset() {
+  document.documentElement.style.setProperty("--sticky-inset", `${header.offsetHeight}px`);
+}
+new ResizeObserver(() => {
+  updateHeaderInset();
+  fitPeriodRails();
+}).observe(header);
 const footer = document.querySelector("#site-footer");
 const menuToggle = document.querySelector("#menu-toggle");
 const searchDialog = document.querySelector("#search-dialog");
@@ -76,7 +95,7 @@ function e(value = "") {
 }
 
 function text(value) {
-  return typeof value === "object" && value !== null ? value[state.lang] : value;
+  return typeof value === "object" && value !== null ? value[state.lang] ?? label("translationMissing") : value;
 }
 
 function titleLines(value) {
@@ -87,11 +106,8 @@ function titleLines(value) {
 }
 
 function protectTextEnd(element) {
-  if (element.querySelector(":scope > .no-widow")) return;
-  const node = [...element.childNodes]
-    .reverse()
-    .find((child) => child.nodeType === Node.TEXT_NODE && child.nodeValue.trim());
-  if (!node) return;
+  const node = [...element.childNodes].reverse().find((child) => child.textContent.trim());
+  if (!node || node.nodeType !== Node.TEXT_NODE) return;
 
   const original = node.nodeValue;
   const trailingSpace = original.match(/\s*$/u)?.[0] || "";
@@ -101,9 +117,13 @@ function protectTextEnd(element) {
   if (state.lang === "zh") {
     const characters = [...body.trimEnd()];
     const terminalPunctuation = [...(body.match(/\p{P}+$/u)?.[0] || "")].length;
-    const endLength = 3 + terminalPunctuation;
-    if (characters.length <= endLength) return;
-    const protectedText = characters.slice(-endLength).join("");
+    let start = characters.length - 3 - terminalPunctuation;
+    // Don't split a date, personal name or leading closing punctuation at the join.
+    while (start > 0 && (/[·，。！？、；：）》」”]/u.test(characters[start])
+      || characters[start - 1] === "·"
+      || (/\d/u.test(characters[start - 1]) && /\d/u.test(characters[start])))) start--;
+    if (start <= 0) return;
+    const protectedText = characters.slice(start).join("");
     match = { index: body.lastIndexOf(protectedText), text: protectedText };
   } else {
     const latinMatch = body.match(/\S+\s+\S+$/u);
@@ -121,22 +141,39 @@ function protectTextEnd(element) {
 
 function applyWidowProtection() {
   document
-    .querySelectorAll("h1, h2, h3, p, li, dd, figcaption, .study-dossier blockquote, .page-aside, .editor-note, .site-footer span, .source-usage a, .event-toggle strong, .period-button > span:last-child, .studio-nav a > span")
+    .querySelectorAll("h1, h2, h3, p:not(.rail-hint), li, dd, figcaption, .journal-source-text blockquote, .study-dossier blockquote, .source-record summary strong, .page-aside > span, .editor-note, .site-footer span, .source-usage a, .term-definition a, .event-toggle strong, .period-button > span:last-child, .studio-nav a > span")
     .forEach((element) => {
-      if (state.lang === "zh" && element.matches(".work-detail-copy h1, .work-card h2, p, .event-toggle strong, .study-dossier blockquote")) protectBookTitles(element);
+      if (state.lang === "zh" && element.matches(".work-detail-copy h1, .work-card h2, p, .term-definition a, .event-toggle strong, .journal-source-text blockquote, .study-dossier blockquote")) protectBookTitles(element);
       protectTextEnd(element);
+      if (state.lang === "zh" && element.textContent.includes("·")) protectNameDots(element);
     });
+}
+
+function protectNameDots(element) {
+  // Keep the middle dot with its neighbours, preserving copy and search text.
+  for (const node of [...element.childNodes]) {
+    if (node.nodeType !== Node.TEXT_NODE) continue;
+    const parts = node.nodeValue.split(/(\p{Script=Han}(?:·\p{Script=Han})+)/u);
+    if (parts.length === 1) continue;
+    node.replaceWith(...parts.map((part, i) => {
+      if (i % 2 === 0) return document.createTextNode(part);
+      const join = document.createElement("span");
+      join.className = "no-widow";
+      join.textContent = part;
+      return join;
+    }));
+  }
 }
 
 function protectBookTitles(element) {
   for (const node of [...element.childNodes]) {
     if (node.nodeType !== Node.TEXT_NODE || !node.nodeValue.includes("《")) continue;
-    const parts = node.nodeValue.split(/(《[^《》]{1,12}》)/u);
+    const parts = node.nodeValue.split(/(《[^《》]{1,12}》(?:[\p{Script=Han}]{1,4}[。，！？”]*$|[。，、；：！？”]*))/u);
     if (parts.length === 1) continue;
     const nodes = parts.map((part, index) => {
       if (index % 2 === 0) return document.createTextNode(part);
       const title = document.createElement("span");
-      title.className = element.matches("h1, h2, .comparison-title") ? "title-unit" : "no-widow";
+      title.className = "title-unit";
       title.textContent = part;
       return title;
     });
@@ -197,7 +234,20 @@ function getTimelineEvent(id) {
 }
 
 function workHasNote(id) {
-  return Boolean((localStorage.getItem(`delacroix-note-${id}`) || "").trim());
+  // A pending deletion must not hide the only route back to a saved note.
+  const draft = drafts.get(id);
+  return draft ? Boolean(isUnsaved(draft) || draft.saved.trim() || draft.value.trim())
+    : Boolean(storage.getItem(`delacroix-note-${id}`)?.trim());
+}
+
+function favoriteLabel(id, savedLabel) {
+  return confirmedFavorites.has(id) ? savedLabel : label("temporaryFavorite");
+}
+
+function savedWarning() {
+  const problem = storage.problem(favoriteKey);
+  if (problem && storage.problem("delacroix-language")) return "";
+  return problem ? `<p class="storage-warning" role="status">${e(label(problem === "damaged" ? "savedDamaged" : "favoriteTemp"))}</p>` : "";
 }
 
 function returningReaderCopy() {
@@ -278,16 +328,11 @@ function renderTerms(termIds = [], headingTag = "h2") {
   }).join("")}</dl></section>`;
 }
 
-function parseRoute() {
-  const raw = window.location.hash.replace(/^#\/?/, "") || "home";
-  const [page, id, panel] = raw.split("/");
-  const known = ["home", "studio", ...studioRoutes, ...studyRoutes, ...galleryRoutes, ...labRoutes];
-  return { page: known.includes(page) ? page : "home", id, panel };
-}
+const parseRoute = () => readRoute(window.location.hash);
 
-function routeTo(page, id = "") {
+function routeTo(page, id = "", fromSearch = false) {
   const hash = id ? `#/${page}/${id}` : `#/${page}`;
-  if (window.location.hash === hash) render();
+  if (window.location.hash === hash) render({ revisit: fromSearch });
   else window.location.hash = hash;
 }
 
@@ -325,12 +370,11 @@ function renderChrome() {
   document.querySelector(".language-switcher").setAttribute("aria-label", state.lang === "zh" ? "语言" : state.lang === "en" ? "Language" : "Langue");
   updateMenuState(menuToggle.getAttribute("aria-expanded") === "true");
   document.querySelector(".skip-link").textContent = state.lang === "zh" ? "跳到主要内容" : state.lang === "en" ? "Skip to main content" : "Aller au contenu principal";
-  const portfolioLabel = state.lang === "zh"
-    ? "前往 The Living Atlas 主页"
-    : state.lang === "en"
-      ? "Go to The Living Atlas home"
-      : "Aller à l’accueil de The Living Atlas";
-  footer.innerHTML = `<a class="portfolio-home-link" href="../THE-LIVING-ATLAS/" aria-label="${e(portfolioLabel)}"><img class="portfolio-home-logo portfolio-home-logo--light" src="../THE-LIVING-ATLAS/tsrat-logo.png" alt="" loading="lazy" /></a><span>${e(exhibitionCopy[state.lang].footerLeft)}</span><span>${e(t.footerRight)}</span>`;
+  document.querySelector('meta[name="description"]').content = label("meta");
+  document.querySelector('meta[property="og:title"]').content = m.museumName;
+  document.querySelector('meta[property="og:description"]').content = label("meta");
+  const portfolioLabel = label("portfolio");
+  footer.innerHTML = `<a class="portfolio-home-link" href="../THE-LIVING-ATLAS/" aria-label="${e(portfolioLabel)}"><img class="portfolio-home-logo portfolio-home-logo--light" src="../THE-LIVING-ATLAS/tsrat-logo.png" alt="" loading="lazy" /></a><span>${e(exhibitionCopy[state.lang].footerLeft)}</span><span>${e(label("footer"))}</span>`;
   const banner = document.querySelector("#offline-banner");
   banner.textContent = t.offline;
   banner.hidden = navigator.onLine;
@@ -341,7 +385,7 @@ function renderHome() {
   const m = museumUi[state.lang];
   const [givenName, surname] = h.title.split("·");
   const title = surname
-    ? `${e(givenName)}<span class="title-point">·</span>${e(surname)}`
+    ? `<span class="name-unit">${e(givenName)}<span class="title-point">·</span></span><span class="name-unit">${e(surname)}</span>`
     : titleLines(h.title);
   return `
     <article class="page theme-home">
@@ -397,8 +441,8 @@ function renderStudio() {
   const t = currentUI();
   const { studioDescriptions } = exhibitionCopy[state.lang];
   const copy = designCopy[state.lang];
-  const archives = studioRoutes.map((route, index) => [route, t.nav[route], studioDescriptions[index]]);
-  const studies = studyRoutes.map((route) => [route, studyUi[state.lang][route], studyCopy[state.lang][route + "Intro"]]);
+  const archives = studioRoutes.map((route, index) => [route, t.nav[route], route === "journal" ? label("journalPurpose") : route === "sources" ? label("catalogIntro") : studioDescriptions[index]]);
+  const studies = studyRoutes.map((route) => [route, studyUi[state.lang][route], route === "writing" ? label("writingPurpose") : studyCopy[state.lang][route + "Intro"]]);
   const groups = [[copy.studioArchive, archives], [copy.studioStudies, studies]];
   return `<article class="page theme-life studio-index"><div class="page-shell">
     <header class="room-intro"><h1 class="page-title">${e(m.studio)}</h1><p class="lede">${e(copy.studioIntro)}</p></header>
@@ -445,12 +489,12 @@ function renderExhibition() {
       <div class="museum-reading-body">
         ${["exhibition", "sequence"].map((key) => `<section><h2>${e(copy[`${key}Heading`])}</h2><p>${e(copy[key])}</p></section>`).join("")}
       </div>
-      <aside class="exhibition-side">
+      <section class="exhibition-side">
         <h2>${e(m.sources)}</h2>
         ${renderExhibitionSources(exhibition.sourceIds)}
         <a class="line-button" href="#/timeline/${exhibition.eventId}">${e(m.historyEvent)}</a>
         <a class="line-button" href="#/timeline/${exhibition.nextEventId}">${e(m.salonEvent)}</a>
-      </aside>
+      </section>
       <div class="museum-reading-actions">
         <a class="solid-button" href="#/work/${work.id}">${e(m.viewWork)}</a>
         <a class="line-button" href="#/lab/${work.id}">${e(m.openLab)}</a>
@@ -466,7 +510,7 @@ function artworkDimensions(work) {
 }
 
 function labWork(id) {
-  return getWork(id) || getWork(exhibition.workId);
+  return getWork(id || exhibition.workId);
 }
 
 function compareWithWork(work) {
@@ -498,6 +542,7 @@ function renderMuseumLab(id) {
     <div class="page-shell museum-page-shell">
       <header class="exhibition-heading"><p class="eyebrow">${e(m.lab)}</p>
         <h1 class="page-title">${e(exhibit.labHeading)}</h1>
+        <p class="lede">${e(label("labLead"))}</p>
       </header>
       <form class="lab-work-picker" data-lab-work>
         <label>${e(labels.chooseWork)}
@@ -509,24 +554,23 @@ function renderMuseumLab(id) {
         <button class="line-button" type="submit">${e(labels.showWork)}</button>
       </form>
       <div class="museum-lab-layout">
+        <fieldset class="lab-mode">
+          <legend>${e(m.imageMode)}</legend>
+          <div>${modes.map(([mode, label]) => `<label><input type="radio" name="museum-lab-mode" value="${mode}" ${state.labMode === mode ? "checked" : ""}>${e(label)}</label>`).join("")}</div>
+        </fieldset>
         <figure class="museum-artwork lab-figure">
           <div class="lab-image" data-lab-display="${state.labMode}">
-            <img src="${e(asset)}" ${isLiberty ? 'width="1920" height="1541"' : artworkDimensions(work)} alt="${e(isLiberty ? exhibit.imageAlt : text(work.title))}" decoding="async">
+            <img data-displayed="${work.id}" src="${e(asset)}" ${isLiberty ? 'width="1920" height="1541"' : artworkDimensions(work)} alt="${e(isLiberty ? exhibit.imageAlt : text(work.title))}" decoding="async">
             ${guide ? `<canvas aria-hidden="true" data-lab-guide ${state.labOverlay ? "" : "hidden"}></canvas>` : ""}
-            <button class="zoom-button" type="button" data-enlarge="${work.id}" aria-label="${e(t.enlarge)}">＋</button>
           </div>
-          <figcaption>${artworkCaption(work)}</figcaption>
+          <figcaption><span>${artworkCaption(work)}</span>
+            <button class="zoom-button" type="button" data-enlarge="${work.id}" aria-label="${e(t.enlarge)} · ${e(text(work.title))}"><span aria-hidden="true">＋</span> ${e(t.enlarge)}</button>
+          </figcaption>
         </figure>
         <div class="lab-station">
-          <div class="lab-controls">
-            <fieldset class="lab-mode">
-              <legend>${e(m.imageMode)}</legend>
-              <div>${modes.map(([mode, label]) => `<label><input type="radio" name="museum-lab-mode" value="${mode}" ${state.labMode === mode ? "checked" : ""}>${e(label)}</label>`).join("")}</div>
-            </fieldset>
-            <div class="lab-secondary-actions">
-              ${guide ? `<button class="lab-guide-toggle filter-button" type="button" data-lab-toggle aria-pressed="${state.labOverlay}" aria-controls="museum-lab-guide-text">${e(m.overlay)}</button>` : ""}
-              <a class="line-button" href="${compareWithWork(work)}">${e(studyUi[state.lang].compare)}</a>
-            </div>
+          <div class="lab-secondary-actions">
+            ${guide ? `<button class="lab-guide-toggle filter-button" type="button" data-lab-toggle aria-pressed="${state.labOverlay}" aria-controls="museum-lab-guide-text">${e(m.overlay)}</button>` : ""}
+            <a class="line-button" href="${compareWithWork(work)}">${e(studyUi[state.lang].compare)}</a>
           </div>
           ${guide ? `<p id="museum-lab-guide-text" class="lab-guide-text" ${state.labOverlay ? "" : "hidden"}>${e(guideText)}</p>` : ""}
           <p class="lab-method">${e(guide ? m.digitalImage : labels.digitalOnly)}</p>
@@ -539,7 +583,7 @@ function renderMuseumLab(id) {
           </section>
           <div class="lab-next">
             ${isLiberty ? `<a href="#/timeline/${exhibition.eventId}">${e(m.historyEvent)} <span aria-hidden="true">→</span></a>` : `<a href="#/work/${work.id}">${e(m.viewWork)} <span aria-hidden="true">→</span></a>`}
-            <a href="${e(work.source)}" target="_blank" rel="noopener noreferrer">${e(isLiberty ? text(exhibitionSources["louvre-liberty"].label) : t.museumRecord)} <span aria-hidden="true">↗</span></a>
+            <a href="${e(work.source)}" target="_blank" rel="noopener noreferrer">${e(isLiberty ? text(exhibitionSources["louvre-liberty"].label) : workSourceLabel(work))} <span aria-hidden="true">↗</span></a>
             <a href="#/work/${work.id}/observe">${e(m.advanced)} <span aria-hidden="true">→</span></a>
           </div>
         </div>
@@ -570,12 +614,15 @@ function drawLabGuide(canvas, image, paths) {
   ctx.stroke();
 }
 
-function bindMuseumLab() {
+const imageFor = (id) => comparisonImages[id] || getWork(id).image;
+let cancelSelection;
+
+function bindMuseumLab(pending) {
   const picker = main.querySelector("[data-lab-work]");
   if (!picker) return;
-  picker.addEventListener("submit", (event) => {
-    event.preventDefault();
-    submitViewingRoute(`#/lab/${picker.elements.work.value}`, ".lab-work-picker button");
+  cancelSelection = bindSelector(picker, {
+    label, imageFor, pending,
+    apply: ([id], images) => submitViewingRoute(`#/lab/${id}`, '.lab-work-picker [type="submit"]', images),
   });
   const frame = main.querySelector(".lab-image");
   main.querySelectorAll('input[name="museum-lab-mode"]').forEach((control) => control.addEventListener("change", () => {
@@ -587,9 +634,10 @@ function bindMuseumLab() {
   const canvas = main.querySelector("[data-lab-guide]");
   if (!canvas) return;
   const image = frame.querySelector("img");
-  const paths = labExperiments[state.labWorkId].paths;
+  // Bind the overlay to the displayed image, even during history navigation.
+  const paths = labExperiments[image.dataset.displayed].paths;
   if (image.complete) drawLabGuide(canvas, image, paths);
-  else image.addEventListener("load", () => drawLabGuide(canvas, image, paths), { once: true });
+  image.addEventListener("load", () => drawLabGuide(canvas, image, paths));
   const guideText = main.querySelector("#museum-lab-guide-text");
   const toggle = main.querySelector("[data-lab-toggle]");
   toggle.addEventListener("click", () => {
@@ -668,24 +716,27 @@ function renderLife() {
   const t = currentResearchUI();
   return `
     <article class="page theme-life">
-      <div class="page-shell">
-        <header class="page-intro">
-          <div><p class="eyebrow">${e(t.beginnerGuide)}</p><h1 class="page-title">${e(exhibitionCopy[state.lang].studioBiographyTitle)}</h1><p class="lede">${e(t.biographyPurpose)}</p></div>
-          <aside class="page-aside"><strong>${e(intro.asideTitle)}</strong>${e(intro.aside)}</aside>
-        </header>
+      <div class="page-shell life-shell">
+        <div class="page-intro">
+          <header><h1 class="page-title">${e(exhibitionCopy[state.lang].studioBiographyTitle)}</h1><p class="lede">${e(t.biographyPurpose)}</p></header>
+          <div class="page-aside"><strong>${e(intro.asideTitle)}</strong><span>${e(intro.aside)}</span></div>
+        </div>
         <div class="life-layout">
+          <p class="rail-hint" aria-hidden="true">${e(label("hintPeriods"))} <span data-rail-direction>→</span></p>
           <nav class="period-nav" aria-label="${e(intro.eyebrow)}">${periodButtons(selected.id)}</nav>
           <section class="period-detail" id="life-period-${e(selected.id)}" aria-live="polite">
-            <p class="period-kicker">${e(selected.years)} · ${e(p.label)}</p>
+            <p class="period-kicker"><span class="year-range">${e(selected.years)}</span> · ${e(p.label)}</p>
             <p class="section-label">${e(t.stageQuestion)}</p>
-            <h2 class="chapter-question">${e(content.question)}</h2>
+            <h2 class="chapter-question">${e(content.question).replace("孩子，", '<span class="no-widow">孩子，</span>')}</h2>
             <div class="chapter-story reading-paper">${content.story.map((paragraph) => `<p>${e(paragraph)}</p>`).join("")}</div>
             <div class="chapter-grid">
               <section class="chapter-section"><h3>${e(t.workingMethod)}</h3><p>${e(content.method)}</p></section>
               <section class="chapter-section"><h3>${e(t.peopleAndPlaces)}</h3><ul class="chapter-people">${content.people.map((person) => `<li>${e(person)}</li>`).join("")}</ul></section>
             </div>
-            <aside class="chapter-remember"><strong>${e(t.remember)}</strong><p>${e(content.remember)}</p></aside>
-            <section class="chapter-works"><h3>${e(t.anchorWorks)}</h3>${renderWorkLinks(chapter.workIds)}</section>
+            <div class="chapter-remember" role="note"><strong>${e(t.remember)}</strong><p>${e(content.remember)}</p></div>
+            ${chapter.workIds?.length ? `<section class="chapter-works"><h3>${e(t.anchorWorks)}</h3>${renderWorkLinks(chapter.workIds)}</section>` : ""}
+            <section class="chapter-evidence"><h3>${e(label("entryOrigin"))}</h3>${renderEvidence(chapter.refs)}</section>
+            ${copyLink("copyLife", `life/${selected.id}`)}
             <div class="chapter-next"><button class="line-button" type="button" data-open-timeline="${selected.id}">${e(t.openTimeline)}</button></div>
           </section>
         </div>
@@ -706,23 +757,31 @@ function renderWorks() {
       ? localWorks
       : works.filter((work) => work.category === state.workFilter);
   const filtered = state.mediumFilter === "all" ? bySubject : bySubject.filter((work) => workKind(work) === state.mediumFilter);
-  const categoryButtons = ["all", ...Object.keys(categories)]
+  const subjects = ["all", ...Object.keys(categories)];
+  const categoryButtons = subjects
     .map((category) => `<button class="filter-button" type="button" data-filter="${category}" aria-pressed="${category === state.workFilter}">${e(category === "all" ? t.all : categories[category])}</button>`)
     .join("");
   return `
     <article class="page theme-work gallery-page">
       <div class="page-shell">
         <header class="room-intro">
-          <h1 class="page-title">${e(m.gallery)}</h1><p class="lede">${e(collection.galleryIntro)}</p>
+          <h1 id="gallery-title" class="page-title">${e(m.gallery)}</h1><p class="lede">${e(collection.galleryIntro)}</p>
         </header>
+        ${savedWarning()}
         <div class="gallery-toolbar">
           <div class="filter-list" role="group" aria-label="${e(t.nav.works)}">
             ${categoryButtons}
             <button class="filter-button" type="button" data-filter="local" aria-pressed="${state.workFilter === "local"}">${e(local.filter)} <strong>${localWorks.length}</strong></button>
           </div>
+          <label class="gallery-subject">
+            <span>${e(label("subjectFilter"))}</span>
+            <select data-subject-filter>
+              ${[...subjects, "local"].map((id) => `<option value="${id}" ${id === state.workFilter ? "selected" : ""}>${e(id === "all" ? t.all : id === "local" ? `${local.filter} (${localWorks.length})` : categories[id])}</option>`).join("")}
+            </select>
+          </label>
           <div class="gallery-toolbar-meta">
             <span class="result-count" aria-live="polite">${filtered.length} ${e(t.result)}</span>
-            <label class="gallery-medium"><span class="sr-only">${e(collection.medium)}</span>
+            <label class="gallery-medium"><span class="medium-label">${e(collection.medium)}</span>
               <select data-medium-filter>
                 <option value="all">${e(collection.allMedia)}</option>
                 ${Object.entries(collection.media).map(([id, label]) => `<option value="${id}" ${state.mediumFilter === id ? "selected" : ""}>${e(label)}</option>`).join("")}
@@ -742,7 +801,8 @@ function renderWorks() {
                 <h2>${e(text(work.title))}</h2>
                 <div class="work-image-wrap"><img src="${work.image}" alt="" ${index < 2 ? "" : 'loading="lazy"'} /></div>
                 <p>${e(localizedDate(work.date))} · ${e(text(work.medium))}</p>
-                ${saved || noted ? `<span class="work-local-states" aria-label="${e(local.states)}">${saved ? `<span>${e(local.saved)}</span>` : ""}${noted ? `<span>${e(local.noted)}</span>` : ""}</span>` : ""}
+                <span class="full-view-label">${e(label("showAll"))} <span aria-hidden="true">↗</span></span>
+                ${saved || noted ? `<span class="work-local-states" aria-label="${e(local.states)}">${saved ? `<span>${e(favoriteLabel(work.id, local.saved))}</span>` : ""}${noted ? `<span>${e(isUnsaved(drafts.get(work.id)) ? label("draftBadge") : local.noted)}</span>` : ""}</span>` : ""}
               </button>
             </article>`;
           }).join("")}
@@ -751,12 +811,132 @@ function renderWorks() {
     </article>`;
 }
 
+function getDraft(id) {
+  if (!drafts.has(id)) {
+    const key = `delacroix-note-${id}`;
+    const saved = storage.getItem(key) ?? "";
+    drafts.set(id, { key, saved, value: saved, failed: false, confirmed: false });
+  }
+  return drafts.get(id);
+}
+
+function isUnsaved(draft) {
+  return draft && (draft.failed || draft.value !== draft.saved);
+}
+
+function warnBeforeLeaving(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
+function trackDraftChanges() {
+  if ([...drafts.values()].some(isUnsaved)) {
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+  } else {
+    window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }
+}
+
+function noteStatus(draft) {
+  if (draft.failed) return label("saveFailed");
+  if (storage.problem(draft.key)) return label("temporary");
+  if (draft.value !== draft.saved) return label("unsaved");
+  return draft.confirmed || draft.saved ? currentUI().noteSaved : "";
+}
+
+function renderNote(id, placeholder) {
+  const draft = getDraft(id);
+  return `<section class="note-editor" data-note="${e(id)}">
+    <label for="research-note">${e(currentUI().researchNote)}</label>
+    <p id="note-scope">${e(label("shareNote"))}</p>
+    <textarea id="research-note" class="observation-note" aria-describedby="note-scope note-status" placeholder="${e(placeholder)}">${e(draft.value)}</textarea>
+    <p id="note-status" role="status">${e(noteStatus(draft))}</p>
+    <div class="note-actions">
+      <button type="button" class="line-button" data-note-save>${e(label("noteSave"))}</button>
+      <button type="button" class="line-button" data-note-copy>${e(label("copy"))}</button>
+    </div>
+    <div class="note-confirm" hidden role="group" aria-labelledby="note-question">
+      <p id="note-question">${e(label("overwrite"))}</p>
+      <blockquote></blockquote>
+      <button type="button" class="line-button" data-note-confirm>${e(label("confirmOverwrite"))}</button>
+      <button type="button" class="line-button" data-note-cancel>${e(label("keepEditing"))}</button>
+    </div>
+  </section>`;
+}
+
+function bindNote() {
+  const editor = main.querySelector("[data-note]");
+  if (!editor) return;
+  const draft = getDraft(editor.dataset.note);
+  const input = editor.querySelector("textarea");
+  const status = editor.querySelector("#note-status");
+  const confirm = editor.querySelector(".note-confirm");
+  const button = editor.querySelector("[data-note-save]");
+  // Assign the value as a property, retaining a leading newline from an old note.
+  input.value = draft.value;
+  const update = () => {
+    confirm.hidden = true;
+    status.textContent = noteStatus(draft);
+    trackDraftChanges();
+  };
+  input.addEventListener("input", () => {
+    draft.value = input.value;
+    draft.confirmed = false;
+    draft.failed = storage.pending(draft.key);
+    update();
+  });
+  function save() {
+    if (parseRoute().page !== "work" || parseRoute().id !== editor.dataset.note) return;
+    draft.failed = !storage.setItem(draft.key, draft.value);
+    if (!draft.failed) {
+      draft.saved = draft.value;
+      draft.confirmed = true;
+    }
+    update();
+    button.focus({ preventScroll: true });
+  }
+  button.addEventListener("click", () => {
+    if (storage.pending(draft.key)) {
+      const actual = storage.reconcile(draft.key);
+      if (actual === undefined) {
+        draft.failed = true;
+        update();
+        return;
+      }
+      draft.saved = actual ?? "";
+      draft.failed = false;
+      update();
+    }
+    if (!draft.saved || draft.saved === draft.value) return save();
+    confirm.querySelector("blockquote").textContent = draft.saved;
+    confirm.hidden = false;
+    confirm.querySelector("[data-note-cancel]").focus();
+  });
+  editor.querySelector("[data-note-confirm]").addEventListener("click", save);
+  editor.querySelector("[data-note-cancel]").addEventListener("click", () => {
+    update();
+    input.focus();
+  });
+  // Copying stays a deliberate native action. Never read or replace the clipboard.
+  editor.querySelector("[data-note-copy]").addEventListener("click", () => {
+    input.focus();
+    input.select();
+  });
+}
+
+function workSourceLabel(work) {
+  if (work.inSitu) return label("atSite");
+  if (work.imageCredit) return text(work.collection);
+  return currentUI().museumRecord;
+}
+
 function tabContent(work) {
   const t = currentUI();
   if (state.detailTab === "observe") {
     const x = viewingExperimentCopy();
     const task = state.observeTask ? x.tasks[state.observeTask] : null;
-    const note = localStorage.getItem(`delacroix-note-${work.id}`) || "";
+
+    const note = getDraft(work.id).value;
     const steps = ["choose", "operate", "observe", "conclusion"];
     const activeStep = Math.max(0, steps.indexOf(state.observeStep));
     return `<section class="analysis-panel"><div class="observe-lab">
@@ -765,8 +945,8 @@ function tabContent(work) {
         <ol class="experiment-progress" aria-label="${e(x.title)}">${steps.map((step, index) => `<li aria-current="${index === activeStep ? "step" : "false"}" data-complete="${index < activeStep}">${index + 1}<span>${e(x[step])}</span></li>`).join("")}</ol>
         ${state.observeStep === "choose" ? `<div class="experiment-step"><p>${e(x.choosePrompt)}</p><div class="experiment-task-list">${Object.entries(x.tasks).map(([mode, item]) => `<button type="button" data-observe-task="${mode}"><span>${e(mode === "color" ? t.modeColor : mode === "values" ? t.modeValues : t.modeBlur)}</span><strong>${e(item.label)}</strong></button>`).join("")}</div></div>` : ""}
         ${state.observeStep === "operate" && task ? `<div class="experiment-step"><p class="experiment-question">${e(task.label)}</p><p>${e(x.operatePrompt)}</p><button class="line-button" type="button" data-observe-next="observe">${e(x.observed)}</button><p class="experiment-feedback" role="status">${e(x.selectionFeedback[state.observeTask])}</p></div>` : ""}
-        ${state.observeStep === "observe" && task ? `<div class="experiment-step"><p class="section-label">${e(x.answerPrompt)}</p><p class="experiment-question">${e(task.question)}</p><label class="sr-only" for="research-note">${e(t.researchNote)}</label><textarea id="research-note" class="observation-note" placeholder="${e(x.answerPlaceholder)}">${e(note)}</textarea><button class="line-button" type="button" data-observe-next="conclusion">${e(x.conclude)}</button><p class="meta-line" id="note-status">${e(t.noteSaved)}</p></div>` : ""}
-        ${state.observeStep === "conclusion" && task ? `<div class="experiment-step experiment-conclusion"><p class="section-label">${e(x.conclusion)}</p>${note ? `<blockquote>${e(note)}</blockquote>` : ""}<p>${e(task.conclusion)}</p><p class="experiment-feedback" role="status">${e(x.complete)}</p><button class="line-button" type="button" data-observe-reset>${e(x.reset)}</button></div>` : ""}
+        ${state.observeStep === "observe" && task ? `<div class="experiment-step"><p class="section-label">${e(x.answerPrompt)}</p><p class="experiment-question">${e(task.question)}</p>${renderNote(work.id, x.answerPlaceholder)}<button class="line-button" type="button" data-observe-next="conclusion">${e(x.conclude)}</button></div>` : ""}
+        ${state.observeStep === "conclusion" && task ? `<div class="experiment-step experiment-conclusion"><p class="section-label">${e(x.conclusion)}</p>${note ? `<blockquote>${e(note)}</blockquote>` : ""}<p role="status">${e(noteStatus(getDraft(work.id)))}</p><button class="line-button" type="button" data-observe-next="observe">${e(label("writeMore"))}</button><p>${e(task.conclusion)}</p><p class="experiment-feedback" role="status">${e(x.complete)}</p><button class="line-button" type="button" data-observe-reset>${e(x.reset)}</button></div>` : ""}
       </div>
     </div></section>`;
   }
@@ -784,49 +964,53 @@ function tabContent(work) {
       </ul>
     </div></section>`;
   }
-  const content = state.detailTab === "overview" ? text(work.analysis) : state.detailTab === "analysis" ? text(work.analysis) : text(work.context);
+  const content = state.detailTab === "overview" ? text(work.overview) : state.detailTab === "analysis" ? text(work.analysis) : text(work.context);
   const heading = t.tabs[state.detailTab];
   const evidenceItems = [
-    `<a href="${work.source}" target="_blank" rel="noreferrer">${e(t.museumRecord)} ↗</a>`,
-    `<a href="#/sources">${e(t.nav.sources)} →</a>`,
+    `<a href="${e(work.source)}" target="_blank" rel="noopener noreferrer">${e(workSourceLabel(work))}${work.accession ? " · " + e(work.accession) : ""} ↗</a>`,
+    work.imageCredit ? `<a href="${e(work.imageCredit)}" target="_blank" rel="noopener noreferrer">${e(studyUi[state.lang].illustration)} ↗</a>` : "",
     `<span class="status-tag">${e(state.detailTab === "context" ? t.modern : t.original)}</span>`,
   ];
   return `<section class="analysis-panel">
     <div class="analysis-body"><h2>${e(heading)}</h2><p>${e(content)}</p></div>
-    <aside class="evidence-stack"><h3>${e(t.evidence)}</h3>${evidenceItems.join("")}</aside>
+    <section class="evidence-stack"><h3>${e(t.evidence)}</h3>${evidenceItems.join("")}</section>
   </section>`;
 }
 
 function renderWork(id) {
   const t = currentUI();
   const m = museumUi[state.lang];
-  const work = works.find((item) => item.id === id) || works[0];
+  const work = getWork(id);
   const saved = state.saved.has(work.id);
   const copy = work.id === exhibition.workId ? exhibitionCopy[state.lang] : null;
   const pair = [...labPairs, ...comparisonPairs].find(({ ids }) => ids.includes(work.id));
   const category = t.categories[work.category] || collectionUi[state.lang].categories[work.category];
+  const tabs = Object.keys(t.tabs).filter((key) => !work.provenance || key !== "overview");
   return `<article class="page theme-work">
     <div class="page-shell museum-page-shell">
       <button class="line-button work-back" type="button" data-route="works">${e(m.backGallery)}</button>
       <div class="work-detail-header">
-        <figure class="work-hero-image"><img src="${work.image}" alt="${e(copy?.imageAlt || text(work.title))}" ${copy ? 'width="1920" height="1541"' : artworkDimensions(work)} /><button class="zoom-button" type="button" data-enlarge="${work.id}" aria-label="${e(t.enlarge)}">＋</button></figure>
+        <figure class="work-hero-image"><img src="${work.image}" alt="${e(copy?.imageAlt || text(work.title))}" ${copy ? 'width="1920" height="1541"' : artworkDimensions(work)} /><button class="zoom-button" type="button" data-enlarge="${work.id}" aria-label="${e(t.enlarge)} · ${e(text(work.title))}"><span aria-hidden="true">＋</span> ${e(t.enlarge)}</button></figure>
         <div class="work-detail-copy"><p class="eyebrow">${e(category)}</p><h1>${e(text(work.title))}</h1>
-          <dl class="object-data"><div><dt>${e(t.date)}</dt><dd>${e(localizedDate(work.date))}</dd></div><div><dt>${e(t.medium)}</dt><dd>${e(text(work.medium))}</dd></div>${work.dimensions ? `<div><dt>${e(t.dimensions)}</dt><dd>${e(localizedDimensions(work.dimensions))}</dd></div>` : ""}<div><dt>${e(t.collection)}</dt><dd>${e(text(work.collection))}</dd></div>${work.accession ? `<div><dt>${e(m.accession)}</dt><dd>${e(work.accession)}</dd></div>` : ""}<div><dt>${e(t.rights)}</dt><dd>${e(work.provenance?.rights === "CC0" ? "CC0" : t.publicDomain)}</dd></div></dl>
-          <button class="save-button" type="button" data-save="${work.id}" aria-pressed="${saved}">${e(saved ? t.saved : t.save)}</button>
+          <dl class="object-data"><div><dt>${e(t.date)}</dt><dd>${e(localizedDate(work.date))}</dd></div><div><dt>${e(t.medium)}</dt><dd>${e(text(work.medium))}</dd></div><div><dt>${e(t.dimensions)}</dt><dd>${e(work.dimensions ? localizedDimensions(work.dimensions) : label("missingSize"))}</dd></div><div><dt>${e(work.inSitu ? label("atSite") : t.collection)}</dt><dd>${e(text(work.collection))}</dd></div>${work.accession ? `<div><dt>${e(m.accession)}</dt><dd>${e(work.accession)}</dd></div>` : ""}<div><dt>${e(t.rights)}</dt><dd>${e(work.provenance?.rights === "CC0" ? "CC0" : t.publicDomain)}</dd></div></dl>
+          <button class="save-button" type="button" data-save="${work.id}" aria-pressed="${saved}">${e(saved ? favoriteLabel(work.id, t.saved) : t.save)}</button>
+          ${savedWarning()}
           <a class="line-button work-to-lab" href="#/lab/${work.id}">${e(m.openLab)}</a>
           ${pair ? `<a class="line-button work-to-lab" href="${compareWithWork(work)}">${e(studyUi[state.lang].compare)}</a>` : ""}
         </div>
       </div>
+      ${copyLink("copyArtwork", `work/${work.id}`)}
       ${copy ? `<div class="reading-paper work-reading">
         <div class="museum-reading-body">${exhibitionReading(copy)}</div>
-        <aside class="exhibition-side"><h2>${e(m.sources)}</h2>${renderExhibitionSources(exhibition.sourceIds)}
+        <section class="exhibition-side"><h2>${e(m.sources)}</h2>${renderExhibitionSources(exhibition.sourceIds)}
           <a class="line-button" href="#/exhibition/${exhibition.id}">${e(m.openExhibition)}</a>
           <a class="line-button" href="#/timeline/${exhibition.eventId}">${e(m.historyEvent)}</a>
-        </aside>
-      </div>` : `<div class="reading-paper work-reading"><div class="museum-reading-body"><p class="summary">${e(text(work.summary))}</p></div><aside class="exhibition-side"><a href="${e(work.source)}" target="_blank" rel="noopener noreferrer">${e(t.museumRecord)} <span aria-hidden="true">↗</span></a></aside></div>`}
+        </section>
+      </div>` : `<div class="reading-paper work-reading"><div class="museum-reading-body"><p class="summary">${e(text(work.summary))}</p></div><div class="exhibition-side"><a href="${e(work.source)}" target="_blank" rel="noopener noreferrer">${e(workSourceLabel(work))} <span aria-hidden="true">↗</span></a></div></div>`}
       ${copy ? `<details class="work-original-reading" ${state.workReadingOpen ? "open" : ""}><summary>${e(m.advanced)}</summary>` : ""}
-      <div class="detail-tabs" role="tablist">${Object.entries(t.tabs).filter(([key]) => !work.provenance || key !== "overview").map(([key, label]) => `<button class="tab-button" type="button" role="tab" data-tab="${key}" aria-selected="${state.detailTab === key}">${e(work.provenance && key === "context" ? t.evidence : label)}</button>`).join("")}</div>
-      ${tabContent(work)}
+      <div class="detail-tabs" role="tablist" aria-label="${e(text(work.title))}">${tabs.map((key) =>
+        `<button class="tab-button" type="button" role="tab" data-tab="${key}" id="tab-${key}" aria-controls="reading-${key}" tabindex="${state.detailTab === key ? 0 : -1}" aria-selected="${state.detailTab === key}">${e(work.provenance && key === "context" ? t.evidence : t.tabs[key])}</button>`).join("")}</div>
+      ${tabs.map((key) => `<div role="tabpanel" tabindex="0" id="reading-${key}" aria-labelledby="tab-${key}" ${state.detailTab === key ? "" : "hidden"}>${state.detailTab === key ? tabContent(work) : ""}</div>`).join("")}
       ${copy ? "</details>" : ""}
     </div>
   </article>`;
@@ -871,6 +1055,7 @@ function renderEventPanel(event, includePermalink = true, sectionHeadingTag = "h
     ${renderTerms(event.terms, sectionHeadingTag)}
     ${event.workIds?.length ? `<section class="event-section"><${sectionHeadingTag}>${e(t.relatedWork)}</${sectionHeadingTag}>${renderWorkLinks(event.workIds)}</section>` : ""}
     <section class="event-section" id="event-evidence-${event.id}"><${sectionHeadingTag}>${e(t.evidence)}</${sectionHeadingTag}>${renderEvidence(event.refs)}</section>
+    ${copyLink("copyEvent", `timeline/${event.id}`)}
     ${includePermalink ? `<a class="event-permalink" href="#/timeline/${event.id}">${e(t.openEntry)} →</a>` : ""}
   </div>`;
 }
@@ -898,7 +1083,7 @@ function renderTimeline(routeId) {
     const event = getEventRecord(directDetail);
     const curated = curatedEvent(event.id);
     return `<article class="page theme-life"><div class="page-shell timeline-direct-shell">
-      <nav class="timeline-breadcrumb" aria-label="${e(currentUI().nav.timeline)}"><a href="#/timeline">← ${e(t.backTimeline)}</a><span>${e(selected.years)} · ${e(p.label)}</span></nav>
+      <nav class="timeline-breadcrumb" aria-label="${e(currentUI().nav.timeline)}"><a href="#/timeline/open/${event.id}">← ${e(t.backTimeline)}</a><span><span class="year-range">${e(selected.years)}</span> · ${e(p.label)}</span></nav>
       <header class="timeline-direct-header">
         <p class="eyebrow">${e(t.eventDossier)}</p>
         <p class="timeline-direct-date">${e(event.date)}</p>
@@ -915,32 +1100,67 @@ function renderTimeline(routeId) {
   const events = eventRecordsForPeriod(selected.id);
   return `<article class="page theme-life timeline-page"><div class="page-shell">
     <header class="room-intro"><h1 class="page-title">${e(title)}</h1><p class="lede">${e(t.timelinePurpose)}</p></header>
+    <p class="rail-hint" aria-hidden="true">${e(label("hintPeriods"))} <span data-rail-direction>→</span></p>
     <nav class="timeline-rail" aria-label="${e(title)}">${periodButtons(selected.id, "timeline")}</nav>
     <div class="timeline-intro">
       <h2 class="section-title">${e(p.label)}</h2>
       <p class="period-summary">${e(p.summary)}</p>
     </div>
-    <section class="timeline-events" aria-live="polite">${events.map((event) => renderTimelineEvent(event)).join("")}</section>
+    <section class="timeline-events" id="timeline-events" aria-live="polite">${events.map((event) => renderTimelineEvent(event)).join("")}</section>
   </div></article>`;
 }
 
 function renderJournal(routeId) {
   const selected = journalReadings.find(({ id }) => id === routeId) || journalReadings.find((p) => p.id === state.journalPeriod) || journalReadings[3];
   const t = currentResearchUI();
-  const { studioJournalTitle: title, studioDescriptions } = exhibitionCopy[state.lang];
+  const { studioJournalTitle: title } = exhibitionCopy[state.lang];
   return `<article class="page theme-life"><div class="page-shell">
-    <header class="page-intro"><div><p class="eyebrow">${e(t.beginnerGuide)}</p><h1 class="page-title">${e(title)}</h1><p class="lede">${e(studioDescriptions[2])}</p></div><aside class="page-aside"><strong>1822—1863</strong></aside></header>
-    <div class="study-links journal-study-links">${studyRoutes.map((route) => `<a href="#/${route}">${e(studyUi[state.lang][route])} <span aria-hidden="true">→</span></a>`).join("")}</div>
-    <div class="journal-layout"><nav class="side-index" aria-label="${e(currentUI().nav.journal)}">${journalReadings.map((item) => `<button type="button" data-journal="${item.id}" aria-pressed="${item.id === selected.id}"><span>${e(item.date)}</span><strong>${e(text(item.title))}</strong></button>`).join("")}</nav>
+    <header class="room-intro"><p class="eyebrow year-range">1822–1863</p><h1 class="page-title">${e(title)}</h1><p class="lede">${e(label("journalPurpose"))}</p></header>
+    <div class="journal-layout">
+      <p class="rail-hint" aria-hidden="true">${e(label("travelHint"))} <span data-rail-direction>→</span></p>
+      <nav class="side-index" aria-label="${e(currentUI().nav.journal)}">${journalReadings.map((item) => `<button type="button" data-journal="${item.id}" aria-pressed="${item.id === selected.id}"><span>${e(item.date)}</span><strong>${e(text(item.title))}</strong></button>`).join("")}</nav>
     <section class="journal-reading" id="journal-group-${e(selected.id)}"><p class="entry-date">${e(selected.date)}</p><h2>${e(text(selected.title))}</h2><p class="journal-intro">${e(text(selected.intro))}</p>
       <div class="journal-reading-list">${selected.entries.map((entry, index) => `<article class="journal-entry-card" id="journal-entry-${e(selected.id)}-${index}">
         <p class="journal-date">${e(localizedJournalDate(entry.date))}</p><h3>${e(text(entry.heading))}</h3>
         <figure class="journal-source-text reading-paper"><figcaption>${e(state.lang === "fr" ? t.sourceText : t.translatedExcerpt)} · ${e(localizedJournalDate(entry.date))}</figcaption><blockquote lang="${state.lang === "zh" ? "zh-Hans" : state.lang}">${e(state.lang === "fr" ? entry.sourceExcerpt : text(entry.translation))}</blockquote>${state.lang === "fr" ? `<div class="journal-translation"><h4>${e(t.translation)}</h4><p>${e(text(entry.translation))}</p></div>` : ""}</figure>
         <div class="journal-entry-grid"><section><h4>${e(t.entryContext)}</h4><p>${e(text(entry.reading))}</p></section><section><h4>${e(t.editorReading)}</h4><p>${e(text(entry.meaning))}</p></section></div>
         <div class="journal-evidence"><h4>${e(t.editionAndPage)}</h4>${renderEvidence([entry.locator])}</div>
+        ${copyLink("copyEntry", `journal/${selected.id}/${index}`)}
       </article>`).join("")}</div>
+      <section class="journal-references"><h3>${e(label("entryRef"))}</h3>${renderEvidence(selected.refs.filter((ref) => !selected.entries.some((entry) => entry.locator === ref)))}</section>
     </section></div>
+    <div class="study-links journal-study-links">${studyRoutes.map((route) => `<a href="#/${route}">${e(studyUi[state.lang][route])} <span aria-hidden="true">→</span></a>`).join("")}</div>
   </div></article>`;
+}
+
+function copyLink(key, route) {
+  return `<div class="copy-link">
+    <button type="button" data-copy-route="${e(route)}">${e(label(key))}</button>
+    <span role="status"></span>
+    <input type="text" aria-label="${e(label("linkAddress"))}" readonly hidden />
+  </div>`;
+}
+
+async function copyPublicAddress({ currentTarget: button }) {
+  const container = button.closest(".copy-link");
+  const status = container.querySelector('[role="status"]');
+  const input = container.querySelector("input");
+  const url = new URL(location.href);
+  url.search = "";
+  url.hash = "/" + button.dataset.copyRoute;
+  status.textContent = "";
+  input.hidden = true;
+  try {
+    await navigator.clipboard.writeText(url.href);
+    status.textContent = label("linkCopied");
+  } catch {
+    if (!container.isConnected) return;
+    input.value = url.href;
+    input.hidden = false;
+    input.focus();
+    input.select();
+    status.textContent = label("manualLink");
+  }
 }
 
 function sourceUsage(sourceId) {
@@ -960,11 +1180,11 @@ function usageLinks(sourceId) {
   });
   const journalLinks = usage.journalIds.map((id) => {
     const reading = journalReadings.find((item) => item.id === id);
-    return `<a href="#/journal" data-source-journal="${id}">${e(reading.date)} · ${e(text(reading.title))}</a>`;
+    return `<a href="#/journal/${id}" data-source-journal="${id}">${e(reading.date)} · ${e(text(reading.title))}</a>`;
   });
   const biographyLinks = usage.biographyIds.map((id) => {
     const period = periods.find((item) => item.id === id);
-    return `<a href="#/life" data-source-life="${id}">${e(period.years)} · ${e(period[state.lang].label)}</a>`;
+    return `<a href="#/life/${id}" data-source-life="${id}"><span class="year-range">${e(period.years)}</span> · ${e(period[state.lang].label)}</a>`;
   });
   if (![...eventLinks, ...journalLinks, ...biographyLinks].length) return `<p>${e(t.noLinkedClaims)}</p>`;
   return `<div class="source-usage">
@@ -974,20 +1194,40 @@ function usageLinks(sourceId) {
   </div>`;
 }
 
-function renderSources(routeId) {
-  const intro = sourceIntro[state.lang];
+function renderGlossary() {
+  const entries = Object.entries(glossary);
+  return `<details class="term-index" id="source-terms" ${state.sources.has("terms") ? "open" : ""}>
+    <summary>${e(label("glossary"))} <span>${entries.length}</span></summary>
+    <div class="term-entries">${entries.map(([id, term]) => {
+      const events = timelineEventDetails.filter((event) => event.terms.includes(id));
+      return `<details id="term-${id}" data-term="${id}" ${state.sources.has(`terms/${id}`) ? "open" : ""}>
+        <summary>${e(text(term.name))}</summary>
+        <div class="term-definition">
+          <p>${e(text(term.definition))}</p>
+          <h2>${e(label("glossarySee"))}</h2>
+          ${events.map((event) => {
+            const record = getEventRecord(event);
+            return `<a href="#/timeline/${event.id}">${e(record.date)} · ${e(record.description)}</a>`;
+          }).join("")}
+        </div>
+      </details>`;
+    }).join("")}</div>
+  </details>`;
+}
+
+function renderSources() {
   const t = currentResearchUI();
-  const openId = sourceLibrary.some((source) => source.id === routeId) ? routeId : null;
   return `<article class="page theme-life"><div class="page-shell">
-    <header class="page-intro"><div><p class="eyebrow">${e(intro.eyebrow)}</p><h1 class="page-title">${e(t.sourceLibrary)}</h1><p class="lede">${e(t.sourceLibraryIntro)}</p></div><aside class="page-aside"><strong>${sourceLibrary.length}</strong>${e(currentUI().contentUpdated)}</aside></header>
+    <header class="room-intro"><h1 class="page-title">${e(t.sourceLibrary)}</h1><p class="lede">${e(label("catalogIntro"))}</p></header>
+    ${renderGlossary()}
     <div class="source-records">${sourceLibrary.map((source, index) => {
-      const shouldOpen = openId === source.id;
+      const shouldOpen = state.sources.has(source.id);
       const access = sourceAccess[source.id];
       return `<details class="source-record" id="source-${source.id}" ${shouldOpen ? "open" : ""}>
         <summary><span class="source-number">${String(index + 1).padStart(2, "0")}</span><span><strong>${e(text(source.name))}</strong><small>${e(text(source.type))} · ${e(source.coverage)}</small></span><span class="source-open">＋</span></summary>
         <div class="source-record-body" data-has-image="${Boolean(source.image)}">
-          ${shouldOpen ? `<h2 class="sr-only source-record-title" id="source-title-${source.id}">${e(text(source.name))}</h2>` : ""}
-          ${source.image ? `<figure><img src="${source.image}" alt="${e(t.sourceImage)}：${e(text(source.name))}" loading="lazy" /><figcaption>${e(text(source.edition))}</figcaption></figure>` : ""}
+          <h2 class="sr-only source-record-title" id="source-title-${source.id}">${e(text(source.name))}</h2>
+          ${source.image ? `<figure><img src="${source.image}" alt="${e(t.sourceImage)} · ${e(text(source.name))}" loading="lazy" /><figcaption>${e(text(source.edition))}</figcaption></figure>` : ""}
           <div class="source-record-copy"><p class="source-summary">${e(text(source.summary))}</p>
             <dl class="source-metadata">
               <div><dt>${e(t.materialType)}</dt><dd>${e(text(source.type))}</dd></div>
@@ -995,12 +1235,13 @@ function renderSources(routeId) {
               <div><dt>${e(t.coverage)}</dt><dd>${e(source.coverage)}</dd></div>
               <div><dt>${e(t.edition)}</dt><dd>${e(text(source.edition))}</dd></div>
               <div><dt>${e(t.bibliography)}</dt><dd>${e(text(access?.bibliography) || text(source.edition))}</dd></div>
-              <div><dt>${e(t.identifiers)}</dt><dd>${access?.identifiers?.length ? access.identifiers.map(e).join(" · ") : "—"}</dd></div>
+              <div><dt>${e(t.identifiers)}</dt><dd>${access?.identifiers?.length ? access.identifiers.map((id) => e(text(id))).join(" · ") : e(label("unrecorded"))}</dd></div>
               <div><dt>${e(t.accessStatus)}</dt><dd>${e(text(access?.access) || "—")}</dd></div>
             </dl>
             ${access?.links?.length ? `<section class="source-access"><h3>${e(t.accessLinks)}</h3>${access.links.map((link) => `<a href="${e(link.url)}" target="_blank" rel="noreferrer">${e(text(link.label))} ↗</a>`).join("")}</section>` : ""}
             <section class="source-method"><h3>${e(t.howUsed)}</h3><p>${e(text(source.howUsed))}</p></section>
             <section class="source-links"><h3>${e(t.usedBy)}</h3>${usageLinks(source.id)}</section>
+            ${copyLink("copyRecord", `sources/${source.id}`)}
           </div>
         </div>
       </details>`;
@@ -1008,29 +1249,110 @@ function renderSources(routeId) {
   </div></article>`;
 }
 
-function render({ control = null } = {}) {
-  const previousScrollY = window.scrollY;
-  const controlY = control ? main.querySelector(control)?.getBoundingClientRect().top : null;
-  const route = parseRoute();
-  const nextRouteKey = route.panel ? `${route.page}/${route.id || ""}/${route.panel}` : `${route.page}/${route.id || ""}`;
-  const previousRouteKey = state.routeKey;
-  const routeChanged = previousRouteKey !== null && previousRouteKey !== nextRouteKey;
-  const routeOpened = previousRouteKey === null || routeChanged;
-  if (route.page === "work" && routeOpened) {
+const positions = createReadingPositions(main);
+let backToGallery = false;
+function setRailPosition(rail) {
+  rail.classList.toggle("rail-static", rail.offsetHeight + header.offsetHeight + 36 > window.innerHeight);
+}
+
+function fitPeriodRails() {
+  main.querySelectorAll(".period-nav, .journal-layout .side-index").forEach(setRailPosition);
+}
+window.addEventListener("resize", fitPeriodRails);
+
+let railObserver;
+function bindPeriodRails() {
+  railObserver?.disconnect();
+  railObserver = new ResizeObserver((entries) => {
+    for (const { target } of entries) updateEdges(target);
+  });
+  function updateEdges(rail) {
+    setRailPosition(rail);
+    const hint = rail.previousElementSibling;
+    if (!hint?.classList.contains("rail-hint")) return;
+    const extent = rail.scrollWidth - rail.clientWidth;
+    const before = rail.scrollLeft > 2;
+    const after = extent - rail.scrollLeft > 2;
+    hint.hidden = extent <= 2;
+    hint.querySelector("[data-rail-direction]").textContent = before && after ? "↔" : before ? "←" : "→";
+    rail.classList.toggle("earlier", before);
+    rail.classList.toggle("later", after);
+  }
+  for (const rail of main.querySelectorAll(".period-nav, .side-index, .timeline-rail")) {
+    const buttons = [...rail.querySelectorAll("button")];
+    const active = rail.querySelector('[aria-pressed="true"]');
+    const panel = rail.parentElement.querySelector(".period-detail, .journal-reading, .timeline-events");
+    for (const [index, button] of buttons.entries()) {
+      if (panel?.id) button.setAttribute("aria-controls", panel.id);
+      button.addEventListener("focus", () => {
+        if (!button.matches(":focus-visible") || rail.scrollWidth <= rail.clientWidth) return;
+        // Snap scrolling can leave a newly tabbed period just outside the rail.
+        const edge = rail.getBoundingClientRect();
+        const item = button.getBoundingClientRect();
+        if (item.left < edge.left - 1 || item.right > edge.right + 1) {
+          rail.scrollLeft += item.left - edge.left;
+        }
+      });
+      button.addEventListener("keydown", (event) => {
+        const next = { ArrowLeft: index - 1, ArrowUp: index - 1, ArrowRight: index + 1,
+          ArrowDown: index + 1, Home: 0, End: buttons.length - 1 }[event.key];
+        if (next === undefined || event.metaKey || event.ctrlKey || event.altKey) return;
+        event.preventDefault();
+        buttons[(next + buttons.length) % buttons.length].click();
+      });
+    }
+    if (active && rail.scrollWidth > rail.clientWidth) {
+      rail.scrollLeft += active.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+    }
+    updateEdges(rail);
+    railObserver.observe(rail);
+    rail.addEventListener("scroll", () => updateEdges(rail), { passive: true });
+  }
+}
+
+let renderNumber = 0;
+
+// Change a selection in place. A copied address can reopen it, while Back
+// still leads to the page the reader came from.
+function selectInPlace(key) {
+  history.replaceState(history.state, "", `#/${key}`);
+  state.routeKey = key;
+}
+
+function renderMissing(route) {
+  const t = currentUI();
+  return `<article class="page"><div class="page-shell">
+    <header class="room-intro">
+      <h1 class="page-title">${e(label(route.object ? "noObject" : "missingRecord"))}</h1>
+      ${route.object ? `<p class="lede">${e(label("noObjectHint"))}</p>` : ""}
+    </header>
+    <div class="missing-actions">
+      <a class="line-button" href="#/works">${e(label("browse"))}</a>
+      <button type="button" class="line-button" data-search-again>${e(t.search)}</button>
+    </div>
+  </div></article>`;
+}
+
+function selectAddress(route) {
+  if (route.page === "work") {
     const work = getWork(route.id);
-    state.detailTab = route.panel === "observe" ? "observe" : work?.provenance ? "analysis" : "overview";
+    state.detailTab = route.panel === "observe" ? "observe" : work.provenance ? "analysis" : "overview";
     state.workReadingOpen = route.panel === "observe";
     state.observeTask = null;
     state.observeMode = "color";
     state.observeStep = "choose";
-  } else if (route.page === "work") state.workReadingOpen = main.querySelector(".work-original-reading")?.open ?? false;
-  if (route.page === "timeline" && route.id && routeOpened) {
-    const event = getTimelineEvent(route.id);
-    if (event) {
-      state.timelinePeriod = event.periodId;
-      state.expandedEvent = event.id;
-      localStorage.setItem("delacroix-timeline-period", state.timelinePeriod);
-    }
+  }
+  if (route.page === "timeline") {
+    const event = getTimelineEvent(route.id === "open" ? route.panel : route.id);
+    state.expandedEvent = event?.id || null;
+    if (event) state.timelinePeriod = event.periodId;
+    if (route.id === "period") state.timelinePeriod = route.panel;
+  }
+  if (route.page === "life" && route.id) state.lifePeriod = route.id;
+  if (route.page === "journal" && route.id) state.journalPeriod = route.id;
+  if (route.page === "sources") {
+    state.sources = new Set(route.id ? [route.id] : []);
+    if (route.panel) state.sources.add(`terms/${route.panel}`);
   }
   if (route.page === "lab") {
     const work = labWork(route.id);
@@ -1040,93 +1362,139 @@ function render({ control = null } = {}) {
     }
     state.labWorkId = work.id;
   }
+}
+
+function addressTarget(route) {
+  const { page, id, panel } = route;
+  if (!id) return null;
+  if (page === "life") return document.getElementById(`life-period-${id}`);
+  if (page === "journal") return document.getElementById(panel ? `journal-entry-${id}-${panel}` : `journal-group-${id}`);
+  if (page === "sources") {
+    const target = panel ? `term-${panel}` : `source-${id}`;
+    return document.getElementById(target)?.querySelector("summary");
+  }
+  if (page === "timeline" && id === "open") return main.querySelector(`[data-event="${CSS.escape(panel)}"]`);
+  if (page === "work" && panel === "observe") return main.querySelector(".work-original-reading > summary, .observe-lab h2");
+  return null;
+}
+
+function render({ control = null, focus = null, images, translation, revisit = false } = {}) {
+  const number = ++renderNumber;
+  const previousScrollY = window.scrollY;
+  const controlY = control ? main.querySelector(control)?.getBoundingClientRect().top : null;
+  const route = parseRoute();
+  const routeChanged = state.routeKey !== null && state.routeKey !== route.key;
+  const routeOpened = state.routeKey === null || routeChanged;
+  const pending = routeOpened ? null : pendingWorks(main);
+  cancelSelection?.();
+  cancelSelection = null;
+  const returning = routeOpened ? positions.enter(state, route, backToGallery) : null;
+  backToGallery = false;
+  if (routeOpened && !returning) selectAddress(route);
+  if (!routeOpened && route.page === "work") state.workReadingOpen = main.querySelector(".work-original-reading")?.open ?? false;
   state.route = route.page;
-  state.routeKey = nextRouteKey;
+  state.routeKey = route.key;
   setTheme(route.page);
   renderChrome();
-  if (route.page === "home") main.innerHTML = renderHome();
+  updateHeaderInset();
+  if (route.page === "missing") main.innerHTML = renderMissing(route);
+  else if (route.page === "home") main.innerHTML = renderHome();
   else if (route.page === "studio") main.innerHTML = renderStudio();
   else if (route.page === "exhibition") main.innerHTML = renderExhibition();
-  else if (route.page === "lab") main.innerHTML = renderMuseumLab(route.id);
-  else if (route.page === "compare") main.innerHTML = renderComparison(studyView(), route.id, route.panel, state.comparisonMode);
+  else if (route.page === "lab") mountViewing(main, renderMuseumLab(route.id), images);
+  else if (route.page === "compare") mountViewing(main, renderComparison(studyView(), route.id, route.panel, state.comparisonMode), images);
   else if (route.page === "writing") main.innerHTML = renderWriting(studyView());
   else if (route.page === "notebooks") main.innerHTML = renderNotebooks(studyView());
   else if (route.page === "life") main.innerHTML = renderLife();
   else if (route.page === "works") main.innerHTML = renderWorks();
-  else if (route.page === "timeline") main.innerHTML = renderTimeline(route.id);
+  else if (route.page === "timeline") main.innerHTML = renderTimeline(route.panel ? null : route.id);
   else if (route.page === "journal") main.innerHTML = renderJournal(route.id);
-  else if (route.page === "sources") main.innerHTML = renderSources(route.id);
+  else if (route.page === "sources") main.innerHTML = renderSources();
   else main.innerHTML = renderWork(route.id);
   if ([...studioRoutes, ...studyRoutes].includes(route.page)) main.insertAdjacentHTML("afterbegin", renderStudioNav(route.page));
+  if (storage.problem(favoriteKey) && storage.problem("delacroix-language")) {
+    main.insertAdjacentHTML("afterbegin", `<p class="storage-warning storage-notice" role="status">${e(label("saveBlocked"))}</p>`);
+  } else if (storage.problem(favoriteKey) === "damaged" && route.page === "home") {
+    main.insertAdjacentHTML("afterbegin", savedWarning());
+  }
   const pendingSearchTarget = state.pendingSearchTarget;
   state.pendingSearchTarget = null;
   bindPageEvents();
-  bindMuseumLab();
-  bindComparison();
+  bindMuseumLab(pending);
+  bindComparison(pending);
   applyWidowProtection();
+  bindPeriodRails();
   const pageHeading = main.querySelector("h1");
   if (pageHeading) {
     pageHeading.tabIndex = -1;
     const archiveName = museumUi[state.lang].museumName;
     document.title = `${pageHeading.textContent.replace(/\s+/g, " ").trim()} | ${archiveName}`;
   }
-  const targetScrollY = routeChanged && !control ? 0 : previousScrollY;
-  window.scrollTo({ top: targetScrollY, behavior: "instant" });
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      if (routeChanged && !control) pageHeading?.focus({ preventScroll: true });
-      if (routeOpened) analytics.track("archive_route_opened", { contentId: nextRouteKey, interactionSource: routeChanged ? "route_change" : "initial_load" });
-      if (pendingSearchTarget) {
-        const target = document.querySelector(`#${CSS.escape(pendingSearchTarget)}`);
-        if (target) {
-          target.tabIndex = -1;
-          target.focus({ preventScroll: true });
-          target.scrollIntoView({ block: "start", behavior: "auto" });
-        }
-      } else if (routeOpened && route.page === "journal" && route.id && /^\d+$/.test(route.panel || "")) {
-        const entry = main.querySelector(`#journal-entry-${CSS.escape(route.id)}-${CSS.escape(route.panel)}`);
-        if (entry) {
-          entry.tabIndex = -1;
-          entry.focus({ preventScroll: true });
-          entry.scrollIntoView({ block: "start", behavior: "instant" });
-        }
-      } else if (routeOpened && route.page === "sources" && route.id) {
-        const record = main.querySelector(`#source-${CSS.escape(route.id)}`);
-        record?.querySelector("summary")?.focus({ preventScroll: true });
-        record?.scrollIntoView({ block: "start", behavior: "instant" });
-      } else if (routeOpened && route.page === "work" && route.panel === "observe") {
-        const summary = main.querySelector(".work-original-reading > summary, .observe-lab h2");
-        if (summary?.tagName === "H2") summary.tabIndex = -1;
-        summary?.focus({ preventScroll: true });
-        summary?.scrollIntoView({ block: "center", behavior: "instant" });
-      } else if (control && Number.isFinite(controlY)) {
-        const nextControl = main.querySelector(control);
-        if (nextControl) {
-          nextControl.focus({ preventScroll: true });
-          window.scrollBy({ top: nextControl.getBoundingClientRect().top - controlY, behavior: "instant" });
-        }
-      } else {
-        window.scrollTo({ top: targetScrollY, behavior: "instant" });
+  const target = pendingSearchTarget ? document.getElementById(pendingSearchTarget)
+    : focus ? main.querySelector(focus)
+    : (routeOpened || revisit) && !returning && !control ? addressTarget(route) : null;
+  if (routeOpened) analytics.track("archive_route_opened", { contentId: route.key, interactionSource: routeChanged ? "route_change" : "initial_load" });
+
+  // Do this synchronously to avoid flashing the top of a long list. Repeat
+  // after layout only for the current render, never after a subsequent click.
+  function position() {
+    if (number !== renderNumber) return;
+    if (target) {
+      if (!target.matches("button,summary,a,textarea,input,select")) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: focus ? "nearest" : "start", behavior: "instant" });
+    } else if (control && Number.isFinite(controlY)) {
+      const next = main.querySelector(control);
+      if (!next) return;
+      next.focus({ preventScroll: true });
+      window.scrollBy({ top: next.getBoundingClientRect().top - controlY, behavior: "instant" });
+      const { top, bottom } = next.getBoundingClientRect();
+      if (next.matches("[data-tab], [data-period], [data-journal]") &&
+          (top < header.offsetHeight || bottom > innerHeight)) {
+        next.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
       }
+    } else if (returning) {
+      positions.restore(returning);
+    } else if (translation) {
+      positions.restoreTranslation(translation);
+    } else {
+      if (routeChanged || revisit) pageHeading?.focus({ preventScroll: true });
+      window.scrollTo({ top: routeOpened || revisit ? 0 : previousScrollY, behavior: "instant" });
+    }
+  }
+  position();
+  if (returning || control || target || translation) {
+    // A new keystroke or click can move focus before the next frame. Respect it.
+    const initialFocus = document.activeElement;
+    requestAnimationFrame(() => {
+      if (document.activeElement === initialFocus) position();
     });
-  });
+  }
 }
 
 function bindPageEvents() {
-  main.querySelectorAll("[data-route]").forEach((button) => button.addEventListener("click", () => routeTo(button.dataset.route)));
+  main.querySelectorAll("[data-copy-route]").forEach((button) => button.addEventListener("click", copyPublicAddress));
+  main.querySelector("[data-search-again]")?.addEventListener("click", () => document.querySelector("#search-trigger").click());
+  main.querySelectorAll("[data-route]").forEach((button) => button.addEventListener("click", () => {
+    backToGallery = button.classList.contains("work-back");
+    routeTo(button.dataset.route);
+  }));
   document.querySelectorAll("[data-period]").forEach((button) => button.addEventListener("click", () => {
     const key = button.dataset.scope === "timeline" ? "timelinePeriod" : "lifePeriod";
     state[key] = button.dataset.period;
-    localStorage.setItem(button.dataset.scope === "timeline" ? "delacroix-timeline-period" : "delacroix-life-period", button.dataset.period);
+    if (key === "timelinePeriod") state.expandedEvent = null;
+    selectInPlace(`${key === "timelinePeriod" ? "timeline/period" : "life"}/${state[key]}`);
+    storage.setItem(`delacroix-${button.dataset.scope}-period`, state[key]);
     render({ control: `[data-period="${CSS.escape(button.dataset.period)}"]` });
   }));
   document.querySelectorAll("[data-open-timeline]").forEach((button) => button.addEventListener("click", () => {
     state.timelinePeriod = button.dataset.openTimeline;
-    localStorage.setItem("delacroix-timeline-period", state.timelinePeriod);
-    routeTo("timeline");
+    storage.setItem("delacroix-timeline-period", state.timelinePeriod);
+    routeTo("timeline", `period/${state.timelinePeriod}`);
   }));
   document.querySelectorAll("[data-event]").forEach((button) => button.addEventListener("click", () => {
     state.expandedEvent = state.expandedEvent === button.dataset.event ? null : button.dataset.event;
+    selectInPlace(state.expandedEvent ? `timeline/open/${state.expandedEvent}` : `timeline/period/${state.timelinePeriod}`);
     analytics.track("timeline_event_toggled", { contentId: button.dataset.event, interactionSource: "timeline" });
     render({ control: `[data-event="${CSS.escape(button.dataset.event)}"]` });
   }));
@@ -1140,6 +1508,11 @@ function bindPageEvents() {
     state.workFilter = button.dataset.filter;
     render({ control: `[data-filter="${CSS.escape(button.dataset.filter)}"]` });
   }));
+  main.querySelectorAll(".gallery-toolbar select").forEach(wrapSelection);
+  main.querySelector("[data-subject-filter]")?.addEventListener("change", ({ currentTarget }) => {
+    state.workFilter = currentTarget.value;
+    render({ control: "[data-subject-filter]" });
+  });
   main.querySelector("[data-medium-filter]")?.addEventListener("change", ({ currentTarget }) => {
     state.mediumFilter = currentTarget.value;
     render({ control: "[data-medium-filter]" });
@@ -1147,55 +1520,72 @@ function bindPageEvents() {
   main.querySelector("[data-reset-filters]")?.addEventListener("click", () => {
     state.workFilter = "all";
     state.mediumFilter = "all";
-    render({ control: '[data-filter="all"]' });
+    render({ control: matchMedia("(max-width: 620px)").matches ? "[data-subject-filter]" : '[data-filter="all"]' });
   });
   document.querySelectorAll("[data-work]").forEach((button) => button.addEventListener("click", () => routeTo("work", button.dataset.work)));
-  document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => {
-    state.detailTab = button.dataset.tab;
-    render({ control: `[data-tab="${CSS.escape(button.dataset.tab)}"]` });
-  }));
+  const tabs = [...main.querySelectorAll("[data-tab]")];
+  tabs.forEach((button, index) => {
+    button.addEventListener("click", () => {
+      state.detailTab = button.dataset.tab;
+      render({ control: `[data-tab="${CSS.escape(button.dataset.tab)}"]` });
+    });
+    button.addEventListener("keydown", (event) => {
+      const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (!Number.isInteger(next) || event.metaKey || event.altKey || event.ctrlKey) return;
+      event.preventDefault();
+      tabs[(next + tabs.length) % tabs.length].click();
+    });
+  });
   document.querySelectorAll("[data-journal]").forEach((button) => button.addEventListener("click", () => {
     state.journalPeriod = button.dataset.journal;
-    localStorage.setItem("delacroix-journal-period", state.journalPeriod);
-    if (parseRoute().id) history.pushState(null, "", "#/journal");
+    storage.setItem("delacroix-journal-period", state.journalPeriod);
+    selectInPlace(`journal/${state.journalPeriod}`);
     render({ control: `[data-journal="${CSS.escape(button.dataset.journal)}"]` });
   }));
-  document.querySelectorAll("[data-source-journal]").forEach((link) => link.addEventListener("click", () => {
-    state.journalPeriod = link.dataset.sourceJournal;
-    localStorage.setItem("delacroix-journal-period", state.journalPeriod);
-  }));
-  document.querySelectorAll("[data-source-life]").forEach((link) => link.addEventListener("click", () => {
-    state.lifePeriod = link.dataset.sourceLife;
-    localStorage.setItem("delacroix-life-period", state.lifePeriod);
-  }));
+  main.querySelectorAll(".source-record, .term-index, [data-term]").forEach((record) => {
+    record.addEventListener("toggle", () => {
+      if (!record.isConnected || state.route !== "sources") return;
+      const id = record.dataset.term ? `terms/${record.dataset.term}` : record.id.slice("source-".length);
+      if (state.sources.has(id) === record.open) return;
+      if (record.open) {
+        state.sources.add(id);
+      } else {
+        state.sources.delete(id);
+        if (id === "terms") {
+          record.querySelectorAll("[data-term][open]").forEach((entry) => {
+            state.sources.delete(`terms/${entry.dataset.term}`);
+            entry.open = false;
+          });
+        }
+      }
+      const active = [...state.sources].at(-1);
+      selectInPlace(active ? `sources/${active}` : "sources");
+    });
+  });
   document.querySelectorAll("[data-save]").forEach((button) => button.addEventListener("click", () => {
     const id = button.dataset.save;
     state.saved.has(id) ? state.saved.delete(id) : state.saved.add(id);
-    localStorage.setItem("delacroix-saved", JSON.stringify([...state.saved]));
+    if (storage.saveFavorites(state.saved)) confirmedFavorites = new Set(state.saved);
     render({ control: `[data-save="${CSS.escape(id)}"]` });
   }));
   document.querySelectorAll("[data-observe-task]").forEach((button) => button.addEventListener("click", () => {
     state.observeTask = button.dataset.observeTask;
     state.observeMode = state.observeTask;
     state.observeStep = "operate";
-    render();
+    render({ focus: ".experiment-question" });
   }));
   document.querySelectorAll("[data-observe-next]").forEach((button) => button.addEventListener("click", () => {
     state.observeStep = button.dataset.observeNext;
     if (state.observeStep === "conclusion") analytics.track("viewing_task_completed", { contentId: parseRoute().id, interactionSource: state.observeTask || "unknown" });
-    render();
+    render({ focus: state.observeStep === "observe" ? ".experiment-question" : ".experiment-conclusion .section-label" });
   }));
   document.querySelectorAll("[data-observe-reset]").forEach((button) => button.addEventListener("click", () => {
     state.observeTask = null;
     state.observeMode = "color";
     state.observeStep = "choose";
-    render();
+    render({ focus: ".experiment-task-list button" });
   }));
-  const note = document.querySelector("#research-note");
-  if (note) {
-    const id = (getWork(parseRoute().id) || works[0]).id;
-    note.addEventListener("input", () => localStorage.setItem(`delacroix-note-${id}`, note.value));
-  }
+  bindNote();
   document.querySelectorAll("[data-enlarge]").forEach((button) => button.addEventListener("click", () => {
     const work = works.find((item) => item.id === button.dataset.enlarge);
     const title = text(work.title);
@@ -1212,49 +1602,19 @@ function bindPageEvents() {
     const labels = studyUi[state.lang];
     showImageDialog(button, { title: labels.chantilly, src: img.src, alt: img.alt, caption: labels.chantillySource });
   });
-  main.querySelectorAll("img").forEach((img) => img.addEventListener("error", () => {
-    img.alt = currentUI().imageLoadError;
-    img.closest("figure, .work-image-wrap")?.classList.add("image-failed");
-  }, { once: true }));
+  bindArtworkRecovery(main, label);
 }
 
 function studyView() {
-  return { e, text, localizedDate, lang: state.lang, museum: museumUi[state.lang], design: designCopy[state.lang], collection: collectionUi[state.lang] };
+  return { e, text, label, localizedDate, lang: state.lang, museum: museumUi[state.lang], design: designCopy[state.lang], collection: collectionUi[state.lang] };
 }
 
-function bindComparison() {
+function bindComparison(pending) {
   const form = main.querySelector("[data-comparison-pair]");
   if (!form) return;
-  const left = form.elements.left;
-  const right = form.elements.right;
-  const updateChoices = () => {
-    for (const option of left.options) option.disabled = option.value === right.value;
-    for (const option of right.options) option.disabled = option.value === left.value;
-  };
-  form.addEventListener("change", updateChoices);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (left.value !== right.value) submitViewingRoute(comparisonHref([left.value, right.value]), ".comparison-form button");
-  });
-  main.querySelectorAll(".comparison-frame").forEach((frame) => {
-    const image = frame.querySelector("img");
-    const fallback = frame.querySelector(".comparison-fallback");
-    const retry = fallback.querySelector("button");
-    const reveal = (loaded) => {
-      image.hidden = !loaded;
-      if (loaded && document.activeElement === retry) {
-        frame.closest("figure").querySelector(".study-image-button").focus({ preventScroll: true });
-      }
-      fallback.hidden = loaded;
-    };
-    image.addEventListener("load", () => reveal(true));
-    image.addEventListener("error", () => reveal(false));
-    retry.addEventListener("click", () => {
-      const src = image.getAttribute("src");
-      image.removeAttribute("src");
-      image.setAttribute("src", src);
-    });
-    if (image.complete && !image.naturalWidth) reveal(false);
+  cancelSelection = bindSelector(form, {
+    label, imageFor, pending,
+    apply: (ids, images) => submitViewingRoute(comparisonHref(ids), '.comparison-form [type="submit"]', images),
   });
   const pair = main.querySelector("[data-comparison-display]");
   main.querySelectorAll('input[name="compare-image-mode"]').forEach((input) => input.addEventListener("change", () => {
@@ -1289,7 +1649,7 @@ function showImageDialog(button, { title, src, alt, caption }) {
   dialogImage.alt = alt;
   imageDialogSource = src;
   imageDialog.dataset.imageMode = button.closest("[data-comparison-display]")?.dataset.comparisonDisplay
-    || button.closest("[data-lab-display]")?.dataset.labDisplay || "colour";
+    || button.closest(".lab-figure")?.querySelector("[data-lab-display]")?.dataset.labDisplay || "colour";
   document.querySelector("#image-dialog-caption").textContent = caption;
   imageDialogOpener = button;
   imageDialog.showModal();
@@ -1336,6 +1696,7 @@ function searchIndex() {
         context: chapter.question,
         keywords: `${periodText.title} ${periodText.summary} ${chapter.story.join(" ")} ${chapter.method} ${chapter.people.join(" ")} ${chapter.remember}`,
         type: types.biography,
+        id: period.id,
         lifePeriod: period.id,
         targetId: `life-period-${period.id}`,
       };
@@ -1357,6 +1718,7 @@ function searchIndex() {
         title: `${group.date} · ${text(group.title)}`,
         context: text(group.intro),
         keywords: group.entries.map((entry) => `${localizedJournalDate(entry.date)} ${text(entry.heading)} ${text(entry.translation)} ${text(entry.reading)} ${text(entry.meaning)}`).join(" "),
+        id: group.id,
         type: types.journalGroup,
         journalPeriod: group.id,
         targetId: `journal-group-${group.id}`,
@@ -1366,11 +1728,20 @@ function searchIndex() {
         title: `${localizedJournalDate(entry.date)} · ${text(entry.heading)}`,
         context: `${group.date} · ${text(group.title)}`,
         keywords: `${entry.sourceExcerpt} ${text(entry.translation)} ${text(entry.reading)} ${text(entry.meaning)}`,
+        id: `${group.id}/${index}`,
         type: types.journalEntry,
         journalPeriod: group.id,
         targetId: `journal-entry-${group.id}-${index}`,
       })),
     ]),
+    ...Object.entries(glossary).map(([id, term]) => ({
+      route: "sources",
+      id: `terms/${id}`,
+      title: text(term.name),
+      context: text(term.definition),
+      aliases: Object.values(term.name),
+      type: label("glossaryGroup"),
+    })),
     ...sourceLibrary.map((source) => ({
       route: "sources",
       id: source.id,
@@ -1384,7 +1755,7 @@ function searchIndex() {
       id: work.id,
       title: text(work.title),
       context: `${localizedDate(work.date)} · ${text(work.medium)} · ${t.categories[work.category] || collectionUi[state.lang].categories[work.category]}`,
-      keywords: `${text(work.summary)} ${text(work.analysis)} ${text(work.context) || ""} ${text(work.collection)}`,
+      keywords: `${text(work.summary)} ${text(work.overview) || ""} ${text(work.analysis)} ${text(work.context) || ""} ${text(work.collection)}`,
       aliases: [...Object.values(work.title), ...(work.aliases || []), work.accession].filter(Boolean),
       type: types.work,
     })),
@@ -1410,19 +1781,15 @@ function updateSearch() {
     .sort((first, second) => Number(second.exact) - Number(first.exact));
   searchResults.innerHTML = results.length
     ? results.map((record) => `<button class="search-result" type="button" data-search-route="${record.route}" ${record.id ? `data-search-id="${e(record.id)}"` : ""} ${record.lifePeriod ? `data-search-life-period="${e(record.lifePeriod)}"` : ""} ${record.journalPeriod ? `data-search-journal-period="${e(record.journalPeriod)}"` : ""} ${record.targetId ? `data-search-target="${e(record.targetId)}"` : ""}><span class="match">${e(record.type)}</span><span class="search-result-copy"><strong>${e(record.title)}</strong><small>${e(record.context)}</small></span><span class="search-open">${e(t.open)} →</span></button>`).join("")
-    : `<p>${e(t.searchNone)}</p><button class="line-button" type="button" data-search-route="timeline">${e(t.nav.timeline)}</button>`;
+    : `<p>${e(t.searchNone)}</p><button class="line-button" type="button" data-search-route="works" data-search-target="gallery-title">${e(label("browse"))}</button>`;
   searchResults.querySelectorAll("[data-search-route]").forEach((button) => button.addEventListener("click", () => {
-    if (button.dataset.searchLifePeriod) {
-      state.lifePeriod = button.dataset.searchLifePeriod;
-      localStorage.setItem("delacroix-life-period", state.lifePeriod);
-    }
-    if (button.dataset.searchJournalPeriod) {
-      state.journalPeriod = button.dataset.searchJournalPeriod;
-      localStorage.setItem("delacroix-journal-period", state.journalPeriod);
-    }
     state.pendingSearchTarget = button.dataset.searchTarget || null;
+    if (state.pendingSearchTarget === "gallery-title") {
+      state.workFilter = "all";
+      state.mediumFilter = "all";
+    }
     searchDialog.close();
-    routeTo(button.dataset.searchRoute, button.dataset.searchId || "");
+    routeTo(button.dataset.searchRoute, button.dataset.searchId || "", true);
   }));
 }
 
@@ -1436,9 +1803,10 @@ document.addEventListener("click", (event) => {
 });
 
 document.querySelectorAll("[data-lang]").forEach((button) => button.addEventListener("click", () => {
+  const translation = positions.translationAnchor(addressTarget(parseRoute()));
   state.lang = button.dataset.lang;
-  localStorage.setItem("delacroix-language", state.lang);
-  render();
+  if (state.route !== "missing") storage.setItem("delacroix-language", state.lang);
+  render({ translation });
 }));
 
 document.querySelector(".skip-link").addEventListener("click", (event) => {
@@ -1451,7 +1819,7 @@ document.querySelector("#search-trigger").addEventListener("click", () => {
   searchDialog.showModal();
   searchInput.value = "";
   updateSearch();
-  requestAnimationFrame(() => searchInput.focus());
+  searchInput.focus();
 });
 
 searchInput.addEventListener("input", updateSearch);
@@ -1470,24 +1838,31 @@ function updateMenuState(open) {
 menuToggle.addEventListener("click", () => {
   const open = menuToggle.getAttribute("aria-expanded") !== "true";
   updateMenuState(open);
-  if (open) requestAnimationFrame(() => nav.querySelector(".room-link")?.focus());
+  if (open) nav.querySelector(".room-link")?.focus();
 });
 
-function submitViewingRoute(target, control) {
+function submitViewingRoute(target, control, images) {
   if (target === window.location.hash) return;
-  state.viewSubmit = { target, control };
+  state.viewSubmit = { target, control, images };
   window.location.hash = target;
 }
 
 window.addEventListener("hashchange", () => {
-  const control = state.viewSubmit?.target === window.location.hash ? state.viewSubmit.control : null;
+  const changed = state.viewSubmit?.target === window.location.hash ? state.viewSubmit : undefined;
   state.viewSubmit = null;
-  render({ control });
+  render(changed);
 });
 window.addEventListener("online", renderChrome);
 window.addEventListener("offline", renderChrome);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+  if (event.isComposing) return;
+  if (event.key === "Escape" && searchDialog.open) {
+    // A search input otherwise consumes the first Escape to erase its value.
+    event.preventDefault();
+    searchDialog.close();
+    return;
+  }
+  if (event.key === "/" && !searchDialog.open && !imageDialog.open && !event.metaKey && !event.ctrlKey && !event.altKey && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
     event.preventDefault();
     searchDialog.showModal();
     searchInput.value = "";

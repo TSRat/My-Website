@@ -63,7 +63,7 @@ export const labCopy = {
       "medium": "Technique",
       "allMedia": "Toutes les techniques",
       "noMatches": "Aucune œuvre ne correspond au filtre actuel.",
-      "galleryIntro": "Cette galerie réunit peintures, dessins, aquarelles et estampes originales ; filtrez par technique pour explorer.",
+      "galleryIntro": "Cette galerie réunit peintures, dessins, aquarelles et estampes originales ; filtrez par technique pour explorer.",
       "compareTitle": "Comparaison côte à côte",
       "first": "Première œuvre",
       "second": "Deuxième œuvre",

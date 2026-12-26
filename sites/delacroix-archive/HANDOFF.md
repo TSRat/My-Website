@@ -1,5 +1,48 @@
 # Delacroix archive handoff
 
+## 2026-12-26 GitHub Pages release
+
+The release branch `codex/delacroix-release-20261226` carries the reviewed archive from `04162c6` onto `main` at `a38889e`. The two base trees match. The only additions to the reviewed tree are this entry and the correction to 56 works in the repository index. The public address remains [Delacroix Archive](https://tsrat.github.io/My-Website/DELACROIX-ARCHIVE/).
+
+All 31 unit tests and 24 Chrome tests passed before publication. The isolated Pages build resolved 1,575 references in 163 HTML and CSS files. All 95 runtime files matched the reviewed source and mirror by SHA-256.
+
+The [release pull request](https://github.com/TSRat/My-Website/pulls?q=is%3Apr+head%3Acodex%2Fdelacroix-release-20261226) tracks the merge. Check the [Pages workflow](https://github.com/TSRat/My-Website/actions/workflows/publish-static-mirror.yml) for the corresponding deployment, then verify the public route from the 1830 exhibition through the painting and laboratory to the July Revolution and its sources.
+
+## 2026-12-26 Archive navigation, reader state, and visual polish
+
+Local changes on branch `codex/delacroix-collection-20261203` based on `33e0f3f` covering hash routing, resilient image and storage handling, trilingual work readings, and layout updates. This entry describes the local changes in the commit containing it. No push, pull request, or publication.
+
+### Decisions
+- Keep browser-only persistence with no backend, sharing one note per work with guided observation exercises, prompting on unsaved exits, keeping drafts copyable when storage is blocked or over quota, and preserving broken data.
+- Validate routes against known IDs in `archive-routes.js` so invalid addresses show recovery without opening a substitute or writing state, while keeping editorial numbers distinct from collection IDs.
+- Wait for image decode on explicit applies, retain the prior image and label on error, show alt text with retry on initial failure, and restrict link copying to public object links.
+- Lead artwork pages with the full painting first, place 44x44 CSS px controls below headings, and map warm paper, green, blue, and Bordeaux surfaces to long reading, timeline, lab, and homepage views.
+
+### What changed
+- Updated `app.js`, `styles.css`, `data.js`, `featured-works.js`, `research-content.js`, and `studies.js` for 56 works with grayscale and side-by-side viewing, 10 guided studies, revised trilingual overviews and formal readings for 20 works with source identifiers including in situ murals, and visible study provenance across 6 periods, 29 events, and 11 readings.
+- Added or updated `archive-routes.js`, `reader-copy.js`, `reader-position.js`, `reader-storage.js`, and `viewing-controls.js` for dedicated hash routes, gallery filter/scroll/focus restoration, localized copy, empty-search reset to gallery, and offline notice display.
+- Glossary entries in the terms index support search and deep links across 15 concepts and their related events, while each work shares one browser-local note between the artwork page and the guided observation page.
+- The guided observation page stays separate from the lab, which supports Back and Forward navigation with annotations matching the displayed work.
+- Updated related tests, contributor documentation, and the generated uppercase `DELACROIX-ARCHIVE` mirror.
+
+### Known limitations
+- Offline handling displays a notice only without a service worker or offline availability guarantee.
+- Linked original sources may change over time with no automatic verification.
+- Cross-device sync and physical-device validation are absent.
+
+### Verification
+
+Local verification passed the site build, structural checks, 31 targeted unit tests, and 24 Chrome regression tests covering 320 to 1440 CSS pixel layouts, keyboard interaction, corrupted or disabled data, retry on image-switch failure, bidirectional source anchors, and current position. Physical-device checks on Windows, iOS, and Android and first-visit human testing have not been run, and coverage of all accessibility requirements is not claimed.
+
+- `npm run build:delacroix` and `npm run validate:sites` completed.
+- `node --test tests/*delacroix*.test.mjs` and `node --test tests/delacroix-browser.mjs` completed. The latter uses locally installed Playwright and Chrome.
+- Isolated Pages preview with a temporary output root and `node scripts/validate-pages-assets.mjs` checked 1,575 local references across 163 HTML and CSS files. All 95 Delacroix runtime files matched by SHA-256 across source, staging, mirror and preview. Shared deployment settings and repository `docs/` were left alone.
+- `node --test tests/portfolio-logo-navigation.test.mjs` passed one of two tests. The existing `living-atlas-zh` link at base `33e0f3f` uses `zh.html` where that test expects `./`. The Delacroix link still points to `../THE-LIVING-ATLAS/`.
+
+### Next step
+
+Hand off local changes for pre-release review and do not push, publish, or open a pull request without separate authorization.
+
 ## 2026-12-03 local collection and laboratory expansion
 
 - Base `2d0f782`. Local branch `codex/delacroix-collection-20261203`. The preview runs at

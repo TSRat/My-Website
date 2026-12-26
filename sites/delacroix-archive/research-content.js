@@ -1,8 +1,8 @@
 export const researchUi = {
   zh: {
     beginnerGuide: "第一次认识德拉克洛瓦",
-    biographyPurpose: "生平回答：他怎样成为这样的画家？",
-    timelinePurpose: "时间线回答：具体发生了什么，它为什么重要？",
+    biographyPurpose: "一位在卢浮宫临摹前辈画作的学生，如何成长为圣叙尔皮斯教堂的壁画画家？",
+    timelinePurpose: "六个时期，29 件事。展开任一条，就能读到当时的背景和史料出处。",
     stageQuestion: "这一阶段要看懂什么",
     lifeStory: "人生变化",
     workingMethod: "他怎样工作",
@@ -24,7 +24,7 @@ export const researchUi = {
     eventDossier: "事件档案",
     eventCount: "个可展开事件",
     directEntry: "你可以从任何一条开始；每条都独立解释人物、制度和背景。",
-    journalPurpose: "这里阅读有日期的记录，而不是用版本说明代替日志。",
+    journalPurpose: "11 则日志摘译，附日期、背景与卷页。",
     entryReading: "条目摘读",
     entryContext: "这一天发生了什么",
     editorReading: "它帮助我们理解什么",
@@ -57,8 +57,8 @@ export const researchUi = {
   },
   en: {
     beginnerGuide: "Meeting Delacroix for the first time",
-    biographyPurpose: "Biography asks: how did he become this kind of painter?",
-    timelinePurpose: "The timeline asks: what happened, and why did it matter?",
+    biographyPurpose: "How did a student copying earlier paintings at the Louvre come to paint murals for the church of Saint-Sulpice?",
+    timelinePurpose: "Six periods, 29 events. Each entry opens to show its context at the time and historical sources.",
     stageQuestion: "What to understand in this period",
     lifeStory: "Changes in his life",
     workingMethod: "How he worked",
@@ -80,7 +80,7 @@ export const researchUi = {
     eventDossier: "Event dossier",
     eventCount: "expandable events",
     directEntry: "Start with any event. Each one explains its people, institutions, and context independently.",
-    journalPurpose: "Read dated records here; edition notes no longer stand in for the journal itself.",
+    journalPurpose: "11 journal extracts in translation, with dates, context and references by volume and page.",
     entryReading: "Entry reading",
     entryContext: "What was happening that day",
     editorReading: "What it helps us understand",
@@ -113,8 +113,8 @@ export const researchUi = {
   },
   fr: {
     beginnerGuide: "Découvrir Delacroix pour la première fois",
-    biographyPurpose: "La biographie demande : comment est-il devenu ce peintre ?",
-    timelinePurpose: "La chronologie demande : que s’est-il passé et pourquoi est-ce important ?",
+    biographyPurpose: "Comment un élève copiant ses prédécesseurs au Louvre en est-il venu à peindre des décors muraux pour l'église Saint-Sulpice ?",
+    timelinePurpose: "Six périodes, 29 événements. Chaque entrée dépliée donne le contexte de l'époque et ses sources historiques.",
     stageQuestion: "Ce qu’il faut comprendre dans cette période",
     lifeStory: "Transformations d’une vie",
     workingMethod: "Sa manière de travailler",
@@ -136,7 +136,7 @@ export const researchUi = {
     eventDossier: "Dossier d’événement",
     eventCount: "événements développables",
     directEntry: "Commencez par n’importe quel événement : chacun explique ses acteurs, ses institutions et son contexte.",
-    journalPurpose: "On lit ici des notes datées ; les questions d’édition ne remplacent plus le Journal.",
+    journalPurpose: "11 extraits du journal avec dates, contexte, tomes et pages.",
     entryReading: "Lecture d’une entrée",
     entryContext: "Ce qui se passe ce jour-là",
     editorReading: "Ce que cela permet de comprendre",
@@ -299,7 +299,7 @@ export const sourceLibrary = [
     name: { zh: "德拉克洛瓦致乔治·桑书信手稿", en: "Delacroix’s manuscript letters to George Sand", fr: "Lettres manuscrites de Delacroix à George Sand" },
     type: { zh: "原始书信影像", en: "Original manuscript images", fr: "Images des manuscrits originaux" },
     language: { zh: "法文手稿", en: "French manuscripts", fr: "Manuscrits français" },
-    edition: { zh: "INHA藏Ms 236，馆藏数字化", en: "INHA Ms 236, digitised collection", fr: "INHA, Ms 236, collection numérisée" },
+    edition: { zh: "法国国家艺术史研究院藏 Ms 236，馆藏数字化", en: "INHA Ms 236, digitised collection", fr: "INHA, Ms 236, collection numérisée" },
     summary: { zh: "86件影像，包括85封德拉克洛瓦书信和卷首鉴真信。它直接保留书写、删改、称呼与纸张状态。", en: "Eighty-six images preserve eighty-five Delacroix letters and an authentication letter, including handwriting, corrections, forms of address, and the material sheet.", fr: "Quatre-vingt-six images conservent quatre-vingt-cinq lettres de Delacroix et une lettre d’authentification, avec écriture, corrections, formules d’adresse et support matériel." },
     howUsed: { zh: "用于乔治·桑、诺昂、肖邦、疾病、工作和晚年友谊；引用时按手稿件号定位。", en: "Used for George Sand, Nohant, Chopin, illness, work, and late friendship; references use manuscript item numbers.", fr: "Utilisé pour George Sand, Nohant, Chopin, la maladie, le travail et l’amitié tardive ; les références suivent les numéros de pièces." },
   },
@@ -399,7 +399,7 @@ export const sourceLibrary = [
     name: { zh: "西蒙·李《德拉克洛瓦》", en: "Simon Lee, Delacroix", fr: "Simon Lee, Delacroix" },
     type: { zh: "现代图文专著", en: "Modern illustrated monograph", fr: "Monographie moderne illustrée" },
     language: { zh: "英文", en: "English", fr: "Anglais" },
-    edition: { zh: "Phaidon Art & Ideas版本", en: "Phaidon Art & Ideas edition", fr: "Édition Phaidon Art & Ideas" },
+    edition: { zh: "费顿“艺术与观念”系列版本", en: "Phaidon Art & Ideas edition", fr: "Édition Phaidon Art & Ideas" },
     summary: { zh: "按生平与创作主题组织，包含成长、沙龙、摩洛哥、公共工程、晚年与影响等章节。", en: "Organised around life and practice, with chapters on formation, the Salon, Morocco, public projects, late work, and influence.", fr: "Organisé autour de la vie et de la pratique, avec des chapitres sur la formation, le Salon, le Maroc, les décors publics, l’œuvre tardive et l’influence." },
     howUsed: { zh: "用于生平叙事和作品关系的第二层校对；具体事实仍回到年表、日记、书信或馆藏记录。", en: "Used as a second-level check for biography and work relationships; specific facts return to chronology, journal, letters, or collection records.", fr: "Utilisé comme second contrôle pour la biographie et les relations entre œuvres ; les faits précis reviennent à la chronologie, au Journal, aux lettres ou aux notices de collection." },
   },
@@ -439,79 +439,79 @@ export const sourceAccess = {
   "sand-manuscript": {
     bibliography: { zh: "Eugène Delacroix，《致乔治·桑书信》，1837—1863，法国国家艺术史研究院图书馆，Ms 236。", en: "Eugène Delacroix, letters to George Sand, 1837–63, Bibliothèque de l’Institut national d’histoire de l’art, Ms 236.", fr: "Eugène Delacroix, lettres à George Sand, 1837–1863, Bibliothèque de l’Institut national d’histoire de l’art, Ms 236." },
     identifiers: ["INHA Ms 236"],
-    access: { zh: "馆藏数字化；公开阅览范围以INHA目录为准。", en: "Digitised collection; public availability follows the INHA catalogue.", fr: "Collection numérisée ; disponibilité publique selon le catalogue de l’INHA." },
-    links: [{ label: { zh: "INHA数字图书馆", en: "INHA digital library", fr: "Bibliothèque numérique de l’INHA" }, url: "https://bibliotheque-numerique.inha.fr/" }],
+    access: { zh: "法国国家艺术史研究院数字图书馆收录了《致乔治·桑书信》手稿的数字化版本。公开阅览范围以该院目录为准，可按手稿编号 Ms 236 检索。", en: "A digitised version of the letters to George Sand manuscript appears in the INHA Digital Library.", fr: "Une version numérisée du manuscrit des lettres à George Sand figure dans la bibliothèque numérique de l’INHA." },
+    links: [{ label: { zh: "法国国家艺术史研究院数字图书馆", en: "INHA digital library", fr: "Bibliothèque numérique de l’INHA" }, url: "https://bibliotheque-numerique.inha.fr/" }],
   },
   "journal-flat-piot": {
     bibliography: { zh: "Eugène Delacroix，《Journal de Eugène Delacroix》，Paul Flat、René Piot编，巴黎：Plon-Nourrit，三卷，1893—1895年。", en: "Eugène Delacroix, Journal de Eugène Delacroix, ed. Paul Flat and René Piot, 3 vols. (Paris: Plon-Nourrit, 1893–95).", fr: "Eugène Delacroix, Journal de Eugène Delacroix, éd. Paul Flat et René Piot, 3 vol. (Paris : Plon-Nourrit, 1893–1895)." },
     identifiers: ["OCLC 7052310", "Open Library OL22963031M"],
-    access: { zh: "公版法文转录可公开阅读全文；Open Library保存版本记录。", en: "The public-domain French transcription is freely readable; Open Library preserves the edition record.", fr: "La transcription française du domaine public est librement lisible ; Open Library conserve la notice d’édition." },
+    access: { zh: "维基文库提供 1893—1895 年三卷本法文转录全文。开放图书馆保留该版本的书目记录，也可按 OCLC 7052310 在图书馆目录检索。", en: "The full French transcription of the 1893–1895 three-volume edition is readable on Wikisource.", fr: "La transcription française intégrale de l’édition en trois volumes de 1893–1895 est lisible sur Wikisource." },
     links: [
-      { label: { zh: "Wikisource法文全文", en: "French text on Wikisource", fr: "Texte français sur Wikisource" }, url: "https://fr.wikisource.org/wiki/Journal_(Eug%C3%A8ne_Delacroix)" },
-      { label: { zh: "Open Library版本记录", en: "Open Library edition record", fr: "Notice Open Library" }, url: "https://openlibrary.org/books/OL22963031M/Journal_de_Eugene_Delacroix_..." },
+      { label: { zh: "维基文库法文全文", en: "French text on Wikisource", fr: "Texte français sur Wikisource" }, url: "https://fr.wikisource.org/wiki/Journal_(Eug%C3%A8ne_Delacroix)" },
+      { label: { zh: "开放图书馆版本记录", en: "Open Library edition record", fr: "Notice Open Library" }, url: "https://openlibrary.org/books/OL22963031M/Journal_de_Eugene_Delacroix_..." },
     ],
   },
   "journal-norton": {
     bibliography: { zh: "Eugène Delacroix，《The Journal of Eugène Delacroix》，Hubert Wellington编选，Lucy Norton英译，伦敦：Phaidon。", en: "Eugène Delacroix, The Journal of Eugène Delacroix, selected and introduced by Hubert Wellington, trans. Lucy Norton (London: Phaidon).", fr: "Eugène Delacroix, The Journal of Eugène Delacroix, choix et introduction d’Hubert Wellington, trad. Lucy Norton (Londres : Phaidon)." },
     identifiers: ["ISBN 978-0-7148-3359-0", "OCLC 19612940"],
-    access: { zh: "现代英译本仍受版权保护；本站不提供全文下载，仅链接书目记录。", en: "The modern English translation remains copyrighted; this site provides a catalogue record, not a full-text download.", fr: "La traduction anglaise moderne reste protégée ; le site fournit une notice, non un téléchargement intégral." },
-    links: [{ label: { zh: "WorldCat书目记录", en: "WorldCat record", fr: "Notice WorldCat" }, url: "https://search.worldcat.org/title/19612940" }],
+    access: { zh: "本站仅链接世界图书馆联合目录中的该英译本条目，不提供站内全文下载。可凭 ISBN 978-0-7148-3359-0 或 OCLC 19612940 在图书馆目录中检索此版。", en: "This site links only to the WorldCat catalogue entry for Lucy Norton’s English translation and offers no full-text download.", fr: "Ce site renvoie uniquement vers la notice WorldCat de la traduction anglaise de Lucy Norton et ne propose aucun téléchargement intégral." },
+    links: [{ label: { zh: "世界图书馆联合目录书目记录", en: "WorldCat record", fr: "Notice WorldCat" }, url: "https://search.worldcat.org/title/19612940" }],
   },
   "journal-li": {
-    bibliography: { zh: "Eugène Delacroix，《德拉克洛瓦日记》，李嘉熙译；书目信息据用户提供的中文扫描本。", en: "Eugène Delacroix, Delacroix’s Journal, Chinese trans. Li Jiaxi; bibliographic description based on the user-supplied scan.", fr: "Eugène Delacroix, Journal de Delacroix, trad. chinoise de Li Jiaxi ; description bibliographique d’après la numérisation fournie par l’utilisateur." },
-    identifiers: [], access: { zh: "用户提供的研究用扫描本；本站不公开下载地址。", en: "User-supplied research scan; no download address is published here.", fr: "Numérisation de recherche fournie par l’utilisateur ; aucune adresse de téléchargement n’est publiée ici." }, links: [],
+    bibliography: { zh: "Eugène Delacroix，《德拉克洛瓦日记》，李嘉熙译。", en: "Eugène Delacroix, Delacroix’s Journal, Chinese trans. Li Jiaxi.", fr: "Eugène Delacroix, Journal de Delacroix, trad. chinoise de Li Jiaxi ." },
+    identifiers: [], access: { zh: "本条书目信息据李嘉熙译《德拉克洛瓦日记》中文扫描本著录。本站不提供该版本的在线阅读或文件下载。", en: "This entry is catalogued from a scanned copy of Li Jiaxi’s Chinese translation of the journal. No online text or file download is provided on this site.", fr: "Cette notice est établie d’après un exemplaire numérisé de la traduction chinoise du journal par Li Jiaxi. Aucun texte en ligne ni téléchargement n’est proposé sur ce site." }, links: [],
   },
   "journal-pach": {
     bibliography: { zh: "Eugène Delacroix，《The Journal of Eugène Delacroix》，Walter Pach英译，纽约：Hacker Art Books，1980年重印；1937年初版。", en: "Eugène Delacroix, The Journal of Eugène Delacroix, trans. Walter Pach (New York: Hacker Art Books, 1980 reissue; first published 1937).", fr: "Eugène Delacroix, The Journal of Eugène Delacroix, trad. Walter Pach (New York : Hacker Art Books, rééd. 1980 ; 1re éd. 1937)." },
-    identifiers: ["ISBN 0-87817-275-0", "LCCN 79-57638"], access: { zh: "用户提供研究本；现代译文可能仍受版权保护，本站不公开全文。", en: "Research copy supplied by the user; the modern translation may remain copyrighted and is not reproduced in full.", fr: "Exemplaire de recherche fourni par l’utilisateur ; la traduction moderne peut rester protégée et n’est pas reproduite intégralement." }, links: [],
+    identifiers: ["ISBN 0-87817-275-0", "LCCN 79-57638"], access: { zh: "可按书号查询这部英译本的 1980 年重印版。", en: "Search by ISBN for the 1980 reprint of this English translation.", fr: "Recherchez par ISBN la réédition de 1980 de cette traduction anglaise." }, links: [],
   },
   "essays-zh": {
     bibliography: { zh: "Eugène Delacroix，《德拉克洛瓦论美术与美术家》，上海：上海人民出版社，2008年。", en: "Eugène Delacroix, Delacroix on Art and Artists, Chinese edition (Shanghai: Shanghai People’s Publishing House, 2008).", fr: "Eugène Delacroix, Écrits sur l’art et les artistes, éd. chinoise (Shanghai : Shanghai People’s Publishing House, 2008)." },
-    identifiers: ["ISBN 978-7-208-07646-4"], access: { zh: "在版中文图书；请通过图书馆或正规书店获取。", en: "In-copyright Chinese book; consult a library or authorised bookseller.", fr: "Livre chinois protégé ; à consulter en bibliothèque ou auprès d’un libraire autorisé." }, links: [],
+    identifiers: ["ISBN 978-7-208-07646-4"], access: { zh: "可凭 ISBN 978-7-208-07646-4 在图书馆或书店目录中检索。", en: "It can be located in library or bookshop catalogues via ISBN 978-7-208-07646-4.", fr: "Elle peut être recherchée dans les catalogues de bibliothèques ou de librairies avec l’ISBN 978-7-208-07646-4." }, links: [],
   },
   "planet-memoir": {
     bibliography: { zh: "Louis de Planet，《Souvenirs de travaux de peinture avec Monsieur Eugène Delacroix》，André Joubin编，巴黎，1929年。", en: "Louis de Planet, Souvenirs de travaux de peinture avec Monsieur Eugène Delacroix, ed. André Joubin (Paris, 1929).", fr: "Louis de Planet, Souvenirs de travaux de peinture avec Monsieur Eugène Delacroix, éd. André Joubin (Paris, 1929)." },
-    identifiers: ["Bibliothèque de l’INHA, fonds Doucet"], access: { zh: "历史出版物；用户提供研究本，公开状态以INHA目录为准。", en: "Historical publication; research copy supplied by the user, with public status governed by the INHA catalogue.", fr: "Publication historique ; exemplaire fourni par l’utilisateur, statut public selon le catalogue de l’INHA." }, links: [{ label: { zh: "INHA数字图书馆", en: "INHA digital library", fr: "Bibliothèque numérique de l’INHA" }, url: "https://bibliotheque-numerique.inha.fr/" }],
+    identifiers: [{"zh":"法国国家艺术史研究院图书馆，杜塞藏书","en":"Library of the French National Institute of Art History, Doucet Collection","fr":"Bibliothèque de l’INHA, fonds Doucet"}], access: { zh: "法国国家艺术史研究院图书馆的杜塞藏书目录可查这部回忆录。", en: "This memoir is listed in the Doucet catalogue at the INHA library.", fr: "Ces mémoires figurent au catalogue Doucet de la bibliothèque de l'INHA." }, links: [{ label: { zh: "法国国家艺术史研究院数字图书馆", en: "INHA digital library", fr: "Bibliothèque numérique de l’INHA" }, url: "https://bibliotheque-numerique.inha.fr/" }],
   },
   cambridge: {
     bibliography: { zh: "Beth S. Wright编，《The Cambridge Companion to Delacroix》，剑桥：Cambridge University Press，2001年。", en: "Beth S. Wright, ed., The Cambridge Companion to Delacroix (Cambridge: Cambridge University Press, 2001).", fr: "Beth S. Wright (dir.), The Cambridge Companion to Delacroix (Cambridge : Cambridge University Press, 2001)." },
-    identifiers: ["ISBN 0-521-65077-1", "ISBN 0-521-65889-6"], access: { zh: "现代学术著作；可通过图书馆或Internet Archive受控借阅，开放情况可能变化。", en: "Modern scholarly book; available through libraries or controlled borrowing at Internet Archive, subject to availability.", fr: "Ouvrage scientifique moderne ; accessible en bibliothèque ou par prêt contrôlé sur Internet Archive, selon disponibilité." }, links: [{ label: { zh: "Internet Archive受控借阅", en: "Internet Archive controlled borrowing", fr: "Prêt contrôlé sur Internet Archive" }, url: "https://archive.org/details/cambridgecompani0000unse_l0k1" }],
+    identifiers: ["ISBN 0-521-65077-1", "ISBN 0-521-65889-6"], access: { zh: "该 2001 年英文论文集链接至互联网档案馆的受控借阅条目，实际开放情况可能变动。也可凭 ISBN 0-521-65077-1 或 ISBN 0-521-65889-6 在图书馆目录检索纸本。", en: "This 2001 English essay collection links to its controlled-lending entry on the Internet Archive, where availability may vary.", fr: "Ce recueil d’études en anglais de 2001 renvoie vers sa notice de prêt contrôlé sur Internet Archive, dont la disponibilité peut varier." }, links: [{ label: { zh: "互联网档案馆受控借阅", en: "Internet Archive controlled borrowing", fr: "Prêt contrôlé sur Internet Archive" }, url: "https://archive.org/details/cambridgecompani0000unse_l0k1" }],
   },
   "fraser-patrimony": {
     bibliography: { zh: "Elisabeth A. Fraser，《Delacroix: Art and Patrimony in Post-Revolutionary France》，剑桥：Cambridge University Press，2004年。", en: "Elisabeth A. Fraser, Delacroix: Art and Patrimony in Post-Revolutionary France (Cambridge: Cambridge University Press, 2004).", fr: "Elisabeth A. Fraser, Delacroix : Art and Patrimony in Post-Revolutionary France (Cambridge : Cambridge University Press, 2004)." },
-    identifiers: ["ISBN 0-521-82829-5"], access: { zh: "现代学术专著；出版社提供有限的公开样章。", en: "Modern scholarly monograph; the publisher provides a limited public sample.", fr: "Monographie scientifique moderne ; l’éditeur propose un extrait public limité." }, links: [{ label: { zh: "剑桥大学出版社样章", en: "Cambridge University Press sample", fr: "Extrait Cambridge University Press" }, url: "https://assets.cambridge.org/052182/8295/sample/0521828295ws.pdf" }],
+    identifiers: ["ISBN 0-521-82829-5"], access: { zh: "全书可凭 ISBN 0-521-82829-5 在图书馆或出版社目录中检索。", en: "The complete book can be searched in library or publisher catalogues via ISBN 0-521-82829-5.", fr: "L’ouvrage complet peut être recherché dans les catalogues de bibliothèques ou de l’éditeur avec l’ISBN 0-521-82829-5." }, links: [{ label: { zh: "剑桥大学出版社样章", en: "Cambridge University Press sample", fr: "Extrait Cambridge University Press" }, url: "https://assets.cambridge.org/052182/8295/sample/0521828295ws.pdf" }],
   },
   "journal-art-zh": {
-    bibliography: { zh: "《德拉克洛瓦艺术日志》中文图文版；书目信息据用户提供的扫描本。", en: "Delacroix’s Art Journal, illustrated Chinese edition; bibliographic description based on the user-supplied scan.", fr: "Journal artistique de Delacroix, édition chinoise illustrée ; description d’après la numérisation fournie." },
-    identifiers: [], access: { zh: "用户提供的研究用扫描本；本站不公开下载地址。", en: "User-supplied research scan; no download address is published here.", fr: "Numérisation de recherche fournie par l’utilisateur ; aucune adresse de téléchargement n’est publiée ici." }, links: [],
+    bibliography: { zh: "《德拉克洛瓦艺术日志》中文图文版。", en: "Delacroix’s Art Journal, illustrated Chinese edition.", fr: "Journal artistique de Delacroix, édition chinoise illustrée ." },
+    identifiers: [], access: { zh: "本条书目信息据《德拉克洛瓦艺术日志》中文图文扫描本著录。本站不提供该版本的在线阅读或文件下载。", en: "This entry is catalogued from a scanned copy of the illustrated Chinese edition of the art journal. No online text or file download is provided on this site.", fr: "Cette notice est établie d’après un exemplaire numérisé de l’édition chinoise illustrée du journal artistique. Aucun texte en ligne ni téléchargement n’est proposé sur ce site." }, links: [],
   },
   lee: {
     bibliography: { zh: "Simon Lee，《Delacroix》，伦敦：Phaidon，Art & Ideas系列，1998年。", en: "Simon Lee, Delacroix (London: Phaidon, Art & Ideas, 1998).", fr: "Simon Lee, Delacroix (Londres : Phaidon, coll. Art & Ideas, 1998)." },
-    identifiers: ["ISBN 978-0-7148-3983-7"], access: { zh: "现代专著仍受版权保护；可通过出版社、书店或图书馆获取。", en: "Modern copyrighted monograph; available from the publisher, booksellers, and libraries.", fr: "Monographie moderne protégée ; disponible auprès de l’éditeur, des libraires et des bibliothèques." }, links: [{ label: { zh: "Phaidon出版社页面", en: "Phaidon publisher page", fr: "Page de l’éditeur Phaidon" }, url: "https://www.phaidon.com/en-ca/products/delacroix" }],
+    identifiers: ["ISBN 978-0-7148-3983-7"], access: { zh: "可凭 ISBN 978-0-7148-3983-7 在出版社、书店或图书馆目录中检索此书。", en: "The book can be located in publisher, bookshop or library catalogues via ISBN 978-0-7148-3983-7.", fr: "L’ouvrage peut être recherché dans les catalogues d’éditeurs, de librairies ou de bibliothèques avec l’ISBN 978-0-7148-3983-7." }, links: [{ label: { zh: "费顿出版社页面", en: "Phaidon publisher page", fr: "Page de l’éditeur Phaidon" }, url: "https://www.phaidon.com/en-ca/products/delacroix" }],
   },
   "baudelaire-zh": {
     bibliography: { zh: "《我看德拉克洛瓦》，中文编选本，2005年；以Charles Baudelaire 1863年评论为核心。", en: "Baudelaire and Others on Delacroix, Chinese compilation (2005), centred on Charles Baudelaire’s 1863 essay.", fr: "Baudelaire et d’autres auteurs sur Delacroix, compilation chinoise (2005), centrée sur l’essai de Charles Baudelaire de 1863." },
-    identifiers: [], access: { zh: "用户提供研究本；中文编选与译文仍可能受版权保护，本站不公开全文。", en: "Research copy supplied by the user; the Chinese compilation and translations may remain copyrighted and are not reproduced in full.", fr: "Exemplaire fourni par l’utilisateur ; compilation et traductions chinoises peuvent rester protégées et ne sont pas reproduites intégralement." }, links: [],
+    identifiers: [], access: { zh: "这是以波德莱尔评论为主的中文选本，本站不提供下载。", en: "A Chinese selection centred on Baudelaire's criticism, not available for download here.", fr: "Sélection en chinois centrée sur la critique de Baudelaire, non téléchargeable ici." }, links: [],
   },
   "letters-burty": {
     bibliography: { zh: "Eugène Delacroix，《Lettres d’Eugène Delacroix, 1815 à 1863》，Philippe Burty编，巴黎：A. Quantin，1878年。", en: "Eugène Delacroix, Lettres d’Eugène Delacroix, 1815 à 1863, ed. Philippe Burty (Paris: A. Quantin, 1878).", fr: "Eugène Delacroix, Lettres d’Eugène Delacroix, 1815 à 1863, recueillies et publiées par Philippe Burty (Paris : A. Quantin, 1878)." },
-    identifiers: ["Internet Archive: lettresdeeugnede00dela"], access: { zh: "公版历史书信集，可在Internet Archive阅读全文。", en: "Public-domain historical letter collection, freely readable at Internet Archive.", fr: "Recueil historique du domaine public, librement consultable sur Internet Archive." }, links: [{ label: { zh: "Internet Archive全文", en: "Full text at Internet Archive", fr: "Texte intégral sur Internet Archive" }, url: "https://archive.org/details/lettresdeeugnede00dela" }],
+    identifiers: [{"zh":"互联网档案馆书目号 lettresdeeugnede00dela","en":"Internet Archive, identifier lettresdeeugnede00dela","fr":"Internet Archive, identifiant lettresdeeugnede00dela"}], access: { zh: "1878 年巴黎法文书信集的数字化全文可在互联网档案馆在线阅读。该条目在互联网档案馆的检索编号为 lettresdeeugnede00dela。", en: "The digitised full text of the 1878 Paris French letters edition is readable on the Internet Archive.", fr: "Le texte intégral numérisé de l’édition parisienne des lettres de 1878 est lisible sur Internet Archive." }, links: [{ label: { zh: "互联网档案馆全文", en: "Full text at Internet Archive", fr: "Texte intégral sur Internet Archive" }, url: "https://archive.org/details/lettresdeeugnede00dela" }],
   },
   "museum-records": {
     bibliography: { zh: "卢浮宫、大都会艺术博物馆及相关收藏机构的德拉克洛瓦作品在线对象记录；每件作品在作品页单独列明。", en: "Online object records for Delacroix works from the Louvre, Metropolitan Museum of Art, and other holding institutions; cited individually on each work page.", fr: "Notices d’objets en ligne du Louvre, du Metropolitan Museum of Art et d’autres collections ; citées séparément sur chaque page d’œuvre." },
-    identifiers: ["Object accession numbers on individual work pages"], access: { zh: "机构公开对象页面；开放状态与图像许可按各馆记录。", en: "Public institutional object pages; availability and image licences follow each museum record.", fr: "Notices institutionnelles publiques ; disponibilité et licences d’image selon chaque musée." }, links: [],
+    identifiers: [{ zh: "各件作品的馆藏编号见对应作品页。《雅各与天使搏斗》一页同时标注了该壁画在教堂内的位置。", en: "Object accession numbers are listed on each individual work page. The page for Jacob Wrestling with the Angel also notes the mural’s location inside the church.", fr: "Les numéros d’inventaire figurent sur la page de chaque œuvre. La page consacrée à La Lutte de Jacob avec l’Ange précise aussi l’emplacement de cette peinture murale dans l’église." }], access: { zh: "馆藏记录链接与壁画原址说明见作品页。", en: "See the work pages for museum record links and mural site notes.", fr: "Voir les pages d'œuvres pour les notices de musée et les sites des peintures murales." }, links: [],
   },
 };
 
 export const evidenceRefs = {
   fraserPaternity: {
     sourceId: "fraser-patrimony",
-    locator: { zh: "第1章“Choosing Fathers: Dante and Virgil”，第12—18页（公开样章PDF第7—13页）", en: "Ch. 1, “Choosing Fathers: Dante and Virgil,” pp. 12–18 (public sample PDF pp. 7–13)", fr: "Ch. 1, « Choosing Fathers: Dante and Virgil », p. 12–18 (extrait public PDF p. 7–13)" },
+    locator: { zh: "第1章“Choosing Fathers: Dante and Virgil”，第12—18页（公开样章电子版第7—13页）", en: "Ch. 1, “Choosing Fathers: Dante and Virgil,” pp. 12–18 (public sample PDF pp. 7–13)", fr: "Ch. 1, « Choosing Fathers: Dante and Virgil », p. 12–18 (extrait public PDF p. 7–13)" },
     support: { zh: "界定塔列朗生父传说，追溯后人援引的间接线索，并说明这些材料无法确认生物学父子关系。", en: "Defines the Talleyrand paternity legend, traces the indirect clues later writers invoked, and explains why they cannot confirm biological paternity.", fr: "Définit la légende de paternité Talleyrand, retrace les indices indirects invoqués par les auteurs ultérieurs et explique pourquoi ils ne peuvent confirmer une paternité biologique." },
   },
   cambridgeChronology: {
     sourceId: "cambridge",
-    locator: { zh: "年表，第x—xiv页（PDF第12—16页）", en: "Chronology, pp. x–xiv (PDF pp. 12–16)", fr: "Chronologie, p. x–xiv (PDF p. 12–16)" },
+    locator: { zh: "年表，第x—xiv页（电子版第12—16页）", en: "Chronology, pp. x–xiv (PDF pp. 12–16)", fr: "Chronologie, p. x–xiv (PDF p. 12–16)" },
     support: { zh: "核对出生、训练、展览、委托、公共职位与去世等基础年代。", en: "Cross-checks basic dates for birth, training, exhibitions, commissions, public roles, and death.", fr: "Recoupe les dates de naissance, formation, expositions, commandes, fonctions publiques et décès." },
   },
   cambridgeRomanticism: {
@@ -615,7 +615,7 @@ export const evidenceRefs = {
   },
   lettersSand: {
     sourceId: "sand-manuscript",
-    locator: { zh: "INHA Ms 236，按手稿件号定位", en: "INHA Ms 236, located by manuscript item number", fr: "INHA Ms 236, repérage par numéro de pièce" },
+    locator: { zh: "法国国家艺术史研究院 Ms 236，按手稿件号定位", en: "INHA Ms 236, located by manuscript item number", fr: "INHA Ms 236, repérage par numéro de pièce" },
     support: { zh: "保存德拉克洛瓦与乔治·桑之间关于工作、健康、诺昂、肖邦和友谊的直接书信。", en: "Preserves direct correspondence with George Sand on work, health, Nohant, Chopin, and friendship.", fr: "Conserve la correspondance directe avec George Sand sur le travail, la santé, Nohant, Chopin et l’amitié." },
   },
   lettersLate: {
