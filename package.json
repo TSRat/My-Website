@@ -24,6 +24,8 @@
     "build:hildegard": "node scripts/build-site.mjs hildegard",
     "dev:delacroix": "vite sites/delacroix-archive",
     "build:delacroix": "node scripts/build-site.mjs delacroix-archive",
+    "dev:george-sand": "vite sites/george-sand",
+    "build:george-sand": "node scripts/build-site.mjs george-sand",
     "dev:hypatia": "vite sites/hypatia",
     "build:hypatia": "node scripts/build-site.mjs hypatia",
     "dev:melromarc": "vite --config sites/melromarc-sisters/vite.config.ts",

@@ -1,5 +1,9 @@
 # Repository handoff
 
+## 2026-12-29 George Sand
+
+Maintain the Chinese biography at `sites/george-sand/`. Rebuild its `GEORGE-SAND/` mirror with `npm run build:george-sand` and refresh the portfolio with the shared Pages build. See [the site handoff](sites/george-sand/HANDOFF.md) for content, map and publication checks.
+
 ## 2026-10-04: DailyAlbum website extraction with retained portfolio entrance
 
 ### Current target and implementation

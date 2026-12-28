@@ -22,6 +22,7 @@
 | 阿拉伯通史数字档案馆 | 六册本地读书笔记构成的长卷式历史档案，含构建时典籍注疏与后续卷册空间 | `sites/arab-history-archive/`；`npm run build:arab-history` 更新 `ARAB-HISTORY-ARCHIVE/` Pages 镜像 | [阿拉伯通史数字档案馆](https://tsrat.github.io/My-Website/ARAB-HISTORY-ARCHIVE/) | REBUILD | 六阶段新站点实现位于 `codex/arab-history-archive`，Draft PR 与 exact preview 待本次交付补齐 |
 | IVORY ARCHIVE | 每期 5 则的中文思想简报，覆盖艺术人文、社会科学与女性主义 | `sites/ivory-archive/`；`app/` 是 Vinext 路由适配器，`public/` 是框架资源根 | [IVORY ARCHIVE](https://tsrat.github.io/My-Website/IVORY-ARCHIVE/) | PRESERVE | 六阶段迁移已通过 [PR #15](https://github.com/TSRat/My-Website/pull/15) 合并：双渲染 parity、manifest、Data 入口与 provider-neutral events |
 | Eugène Delacroix / 欧仁·德拉克洛瓦 | 三语艺术家研究档案；生平、56件作品、29个事件档案、日志与逐条来源映射 | `sites/delacroix-archive/`；`npm run build:delacroix` 更新 `DELACROIX-ARCHIVE/` Pages 镜像 | [德拉克洛瓦数字美术馆](https://tsrat.github.io/My-Website/DELACROIX-ARCHIVE/) | REBUILD | 三语展厅、工作室与实验室改版，沿用 GitHub Pages 发布路径。[发布与交接记录](./sites/delacroix-archive/HANDOFF.md) |
+| George Sand / 乔治·桑 | 文学传记、年表、人物关系、通信与行踪地图 | `sites/george-sand/`，`npm run build:george-sand` 更新 `GEORGE-SAND/` Pages 镜像 | [乔治·桑的生平与作品](https://tsrat.github.io/My-Website/GEORGE-SAND/) |
 | Enheduanna / 恩赫杜安娜 | “时间的女儿 004”人物专题；公主、祭司、作者与先驱 | `sites/enheduanna/`；`npm run build:enheduanna` 更新 `ENHEDUANNA/` Pages 镜像 | [恩赫杜安娜：第一人](https://tsrat.github.io/My-Website/ENHEDUANNA/) | REFACTOR | 六阶段可维护重建与 Data 入口已通过 [PR #17](https://github.com/TSRat/My-Website/pull/17) 合并 |
 | La Malinche / 马琳切 | “时间的女儿 003”人物专题；翻译、征服、幸存与被制造的背叛 | `sites/la-malinche/`；`npm run build:malinche` 更新 `LA-MALINCHE/` Pages 镜像 | [马琳切：谁背叛了背叛者？](https://tsrat.github.io/My-Website/LA-MALINCHE/) | REBUILD | 70 屏初学者导向视觉叙事；后四章扩展为都城、围城、殖民余生与死后形象四条连续解释链；双片放映保留 |
 | Hildegard / 希尔德加德 | “时间的女儿 002”人物专题；女院长、先知、学者、音乐家与语言发明者 | `sites/hildegard/`；`HILDEGARD/` 是构建镜像 | [谦卑的反叛者：宾根的希尔德加德](https://tsrat.github.io/My-Website/HILDEGARD/) | PRESERVE | 六阶段实现已通过 [PR #16](https://github.com/TSRat/My-Website/pull/16) 合并 |
@@ -66,6 +67,7 @@ My-Website/
 │   ├── la-malinche/
 │   ├── hildegard/
 │   ├── delacroix-archive/
+│   ├── george-sand/
 │   ├── hypatia/
 │   ├── sartre-nausea-guide/
 │   ├── existentialism-humanism-guide/
@@ -80,6 +82,7 @@ My-Website/
 ├── HYPATIA/                     # Hypatia 当前发布镜像
 ├── HILDEGARD/                   # Hildegard 当前发布镜像
 ├── DELACROIX-ARCHIVE/           # Delacroix Archive 当前发布镜像
+├── GEORGE-SAND/                 # 乔治·桑的生平与作品
 ├── SARTRE-NAUSEA-GUIDE/         # Sartre 当前发布镜像
 ├── EXISTENTIALISM-HUMANISM-GUIDE/ # Existentialism 当前发布镜像
 ├── MELROMARC-SISTERS/           # Melromarc 当前发布镜像
@@ -133,6 +136,8 @@ npm run dev:hildegard
 npm run build:hildegard
 npm run dev:delacroix
 npm run build:delacroix
+npm run dev:george-sand
+npm run build:george-sand
 npm run dev:enheduanna
 npm run build:enheduanna
 npm run dev:malinche
@@ -226,6 +231,7 @@ npm run lint
 - Hypatia：[`sites/hypatia/`](./sites/hypatia/)
 - Hildegard：[`sites/hildegard/`](./sites/hildegard/)
 - Delacroix Archive：[`sites/delacroix-archive/`](./sites/delacroix-archive/)
+- George Sand [维护目录](./sites/george-sand/)
 - Sartre / 《恶心》导读：[`sites/sartre-nausea-guide/`](./sites/sartre-nausea-guide/)
 - Existentialism 导读：[`sites/existentialism-humanism-guide/`](./sites/existentialism-humanism-guide/)
 - Melromarc Sisters：[`sites/melromarc-sisters/`](./sites/melromarc-sisters/)

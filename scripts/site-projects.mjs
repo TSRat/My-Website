@@ -63,7 +63,7 @@ export async function loadSiteProjects() {
 }
 
 async function validateSiteProjects(projects) {
-  assert(projects.length === 14, `Expected 14 portfolio records, found ${projects.length}`);
+  assert(projects.length === 15, `Expected 15 portfolio records, found ${projects.length}`);
   assert(projects.filter(({ source }) => source.mode === "external-link").length === 1, "Expected one external portfolio entry");
 
   const ids = new Set();

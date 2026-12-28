@@ -49,6 +49,7 @@ DailyAlbum is an external portfolio record at `sites/dailyalbum/`, linking to `h
 | `/My-Website/LA-MALINCHE/` | `sites/la-malinche/` 经共享直接静态构建器更新 `LA-MALINCHE/` | HTML/CSS/JS + creator-owned WebP assets | `LA-MALINCHE/index.html` |
 | `/My-Website/HILDEGARD/` | `sites/hildegard/` 经共享直接静态构建器更新 `HILDEGARD/` | HTML/CSS/JS/SVG | `HILDEGARD/index.html` |
 | `/My-Website/DELACROIX-ARCHIVE/` | `sites/delacroix-archive/` 经共享直接静态构建器更新 `DELACROIX-ARCHIVE/` | 三语 HTML/CSS/JS 与本地研究图像 | `DELACROIX-ARCHIVE/index.html` |
+| `/My-Website/GEORGE-SAND/` | `sites/george-sand/` 由共享静态构建器同步至 `GEORGE-SAND/` | 中文传记、公开书目及矢量地图 | `GEORGE-SAND/index.html` |
 | `/My-Website/HYPATIA/` | `sites/hypatia/` 经共享直接静态构建器更新 `HYPATIA/` | HTML/CSS/JS | `HYPATIA/index.html` |
 | `/My-Website/SARTRE-NAUSEA-GUIDE/` | `sites/sartre-nausea-guide/` 经 Next.js 静态导出更新镜像 | React / TypeScript + Next.js | `SARTRE-NAUSEA-GUIDE/index.html` |
 | `/My-Website/EXISTENTIALISM-HUMANISM-GUIDE/` | `sites/existentialism-humanism-guide/` 经 Next.js 静态导出更新镜像 | React / TypeScript + Next.js | `EXISTENTIALISM-HUMANISM-GUIDE/index.html` |
@@ -80,6 +81,7 @@ DailyAlbum is an external portfolio record at `sites/dailyalbum/`, linking to `h
 | `npm run dev:malinche` / `build:malinche` | 开发或同步 La Malinche | `.site-build/la-malinche/`、`LA-MALINCHE/` |
 | `npm run dev:hildegard` / `build:hildegard` | 开发或同步 Hildegard | `HILDEGARD/` |
 | `npm run dev:delacroix` / `build:delacroix` | 开发或同步 Delacroix Archive | `DELACROIX-ARCHIVE/` |
+| `npm run dev:george-sand` / `build:george-sand` | 预览或同步乔治·桑传记 | `GEORGE-SAND/` |
 | `npm run dev:hypatia` / `build:hypatia` | 开发或同步 Hypatia | `HYPATIA/` |
 | `npm run dev:melromarc` | 运行 Melromarc Vite 开发服务器 | 本地服务 |
 | `npm run build:melromarc` | 从 `sites/melromarc-sisters/` 更新 Melromarc 镜像 | `.site-build/melromarc-sisters/`、`MELROMARC-SISTERS/` |
@@ -274,6 +276,8 @@ npm run dev:hildegard
 npm run build:hildegard
 npm run dev:delacroix
 npm run build:delacroix
+npm run dev:george-sand
+npm run build:george-sand
 npm run dev:hypatia
 npm run build:hypatia
 npm run dev:melromarc

@@ -70,6 +70,8 @@ section { padding: 58px 0 96px; }
 .site-card:hover { transform: translateY(-4px); box-shadow: 0 24px 58px rgba(46, 42, 31, 0.14); }
 .card-art { position: relative; display: grid; place-items: center; background: var(--forest); overflow: hidden; }
 .card-art img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.site-card.george-sand .card-art img { object-position: 50% 18%; }
+.site-card.george-sand .card-copy h3 { font-size: clamp(1.45rem, 2.1vw, 1.85rem); line-height: 1.3; text-wrap: balance; }
 .card-art::before { content: ""; width: 150px; height: 180px; border: 1px solid rgba(244,239,228,.32); border-radius: 50% 50% 12% 12%; transform: rotate(-8deg); }
 .card-art span { position: absolute; color: var(--paper); font: 500 3rem/1 "Noto Serif SC", serif; letter-spacing: 0.08em; }
 .site-card.enheduanna .card-art { background: #d8b668; }
