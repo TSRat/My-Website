@@ -20,8 +20,8 @@ const pathExists = async (path) => {
 test("portfolio registry separates maintained sites from external entries", async () => {
   const projects = await loadSiteProjects();
 
-  assert.equal(projects.length, 14);
-  assert.equal(projects.filter(({ source }) => source.mode !== "external-link").length, 13);
+  assert.equal(projects.length, 15);
+  assert.equal(projects.filter(({ source }) => source.mode !== "external-link").length, 14);
   assert.deepEqual(
     projects.map(({ id }) => id),
     [
@@ -30,6 +30,7 @@ test("portfolio registry separates maintained sites from external entries", asyn
       "delacroix-archive",
       "enheduanna",
       "existentialism-humanism-guide",
+      "george-sand",
       "hildegard",
       "hypatia",
       "ivory-archive",
@@ -43,7 +44,7 @@ test("portfolio registry separates maintained sites from external entries", asyn
   );
   assert.equal(
     projects.filter(({ build }) => build.mirror).length,
-    12,
+    13,
   );
   assert.equal(
     projects.filter(({ source }) => source.mode === "vinext-dual-renderer")
@@ -110,11 +111,11 @@ test("DailyAlbum retains only an external entry, card asset and migration note",
 test("built Pages preserves all other destinations and publishes only eight DailyAlbum redirects", async () => {
   const html = await readFile(join(repositoryRoot, "docs/index.html"), "utf8");
   const cards = [...html.matchAll(/<a class="site-card ([^"]+)" href="([^"]+)">/gu)];
-  assert.equal(cards.length, 14);
+  assert.equal(cards.length, 15);
   assert.deepEqual(cards.map((match) => match[2]), [
     "IVORY-ARCHIVE/", "ENHEDUANNA/", "HILDEGARD/", "HYPATIA/", "MELROMARC-SISTERS/",
     "THE-LIVING-ATLAS/", "ZHANGYONG-PORTRAIT/", "MALTY-MELTY-CHILDHOOD/", "SARTRE-NAUSEA-GUIDE/",
-    "EXISTENTIALISM-HUMANISM-GUIDE/", "LA-MALINCHE/", "DELACROIX-ARCHIVE/", "https://dailyalbumapp.com/", "ARAB-HISTORY-ARCHIVE/",
+    "EXISTENTIALISM-HUMANISM-GUIDE/", "LA-MALINCHE/", "DELACROIX-ARCHIVE/", "https://dailyalbumapp.com/", "ARAB-HISTORY-ARCHIVE/", "GEORGE-SAND/",
   ]);
   assert.equal(cards[12][1], "dailyalbum");
   assert.match(html, /src="portfolio-assets\/dailyalbum-app-icon.png"/u);

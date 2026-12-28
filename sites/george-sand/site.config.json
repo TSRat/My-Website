@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "george-sand",
+  "title": "乔治·桑的生平与作品",
+  "slug": "GEORGE-SAND",
+  "status": "published",
+  "interactionTier": "B",
+  "classification": "PRESERVE",
+  "maintenanceRoot": "sites/george-sand",
+  "documents": [
+    "CONTENT.md",
+    "DESIGN.md",
+    "TECH.md",
+    "HANDOFF.md"
+  ],
+  "source": {
+    "mode": "direct-static",
+    "entry": "index.html",
+    "assets": [
+      "assets"
+    ]
+  },
+  "build": {
+    "command": "npm run build:george-sand",
+    "staging": ".site-build/george-sand",
+    "mirror": "GEORGE-SAND",
+    "mirrorPolicy": "replace"
+  },
+  "publicPath": "/My-Website/GEORGE-SAND/",
+  "manifest": "site-manifest.json",
+  "designSource": "design/implementation-map.md",
+  "hub": {
+    "order": 15,
+    "className": "george-sand",
+    "cover": "assets/D8964.jpg",
+    "eyebrow": "文学传记　1804—1876",
+    "description": "从诺昂的童年到巴黎的文学生涯，沿年表和地图追寻乔治·桑的足迹，读她的小说，查她与家人、朋友和同行的通信。",
+    "metadata": [
+      [
+        "语言",
+        "中文"
+      ],
+      [
+        "类型",
+        "作家生平与作品"
+      ]
+    ]
+  }
+}
