@@ -35,7 +35,7 @@ test("only the public reading data and portable assets are bundled", () => {
     assert.ok(Object.keys(citation).every(key => ["title","source","loc","url"].includes(key)));
   }
   assert.deepEqual(readdirSync(new URL("assets/", root)).sort(),
-    [...scripts.map(file => file.slice(7)), "D8964.jpg", "reader.css", "pages.css"].sort());
+    [...scripts.map(file => file.slice(7)), "D8964.jpg", "reader.css", "pages.css", "works.css"].sort());
   const all = [html, ...scripts.map(read)].join("\n");
   assert.doesNotMatch(all, /file:\/\/|\/Users\/|\.epub\b|\.icloud\b|OEBPS|notion\.so|notebooklm|\.local\/|我的现稿|逐句评分|本地初稿/i);
   assert.match(html, /connect-src 'none'/);
@@ -120,4 +120,77 @@ test("the six volumes have distinct direct links and print references are useful
   const printOnly = page("letter", {id:"LB-336"});
   assert.match(printOnly, /第 1 卷，第 771 页/);
   assert.doesNotMatch(printOnly, /在维基文库读法文原信/);
+});
+
+const bibliography = JSON.parse(runInContext("JSON.stringify(bookIndex)", ctx));
+const rowIds = html => [...html.matchAll(/<a\b[^>]*href="#works\?id=([a-z0-9-]+)[^"]*"[^>]*>/g)].filter(m => m[0].includes('class="workline"')).map(m => m[1]);
+
+test("the works index paginates every title exactly once and preserves all 13 guide URLs", () => {
+  assert.equal(bibliography.length, 148);
+  const totals = {};
+  for (const {section} of bibliography) totals[section] = (totals[section] || 0) + 1;
+  assert.deepEqual(totals, {fiction:84, drama:25, tales:4, letters:6, life:11, ideas:13, uncertain:2, press:3});
+  const pages = Array.from({length:8}, (_, n) => page("works", {page:String(n+1)}));
+  const ids = pages.flatMap(rowIds);
+  assert.equal(ids.length, bibliography.length);
+  assert.deepEqual(ids.sort(), bibliography.map(b => b.id).sort());
+  assert.equal(new Set(ids).size, ids.length);
+  assert.match(text(pages[0]), /143 项作品与文集/);
+  assert.equal((page("works", {view:"guides"}).match(/chapterpage workentry/g) || []).length, 13);
+  for (const id of Object.keys(runInContext("workReadings", ctx))) {
+    assert.match(page("works",{id}), /class="workarticle"/);
+  }
+  assert.match(page("works",{topic:"woman"}), /class="workshelf"/);
+  assert.match(page("works",{id:"republique"}), /相关作品和报刊/);
+  assert.match(page("works",{id:"unknown-id"}), /没有找到/);
+});
+
+test("titles, translations, collection contents and adaptations are searchable", () => {
+  for (const [q,id] of [["Lelia","lelia"],["莱丽娅","lelia"],["康素爱萝","consuelo"],
+    ["Le nuage rose","contes"],["La Dernière Aldini","aldini"],["Marianne","marianne"]]) {
+    assert.equal(rowIds(page("works", {s:q}))[0],id,q);
+    assert.ok(page("search",{q}).includes("#works?id="+id),q);
+  }
+  assert.match(page("search",{q:"拒绝参选"}), /#works\?id=republique/);
+  const tales = [...page("works",{id:"contes"}).matchAll(/<ol class="workparts">([\s\S]*?)<\/ol>/g)];
+  assert.deepEqual(tales.map(m => (m[1].match(/<li/g) || []).length),[5,8]);
+  assert.match(tales[1][1].split("</li>")[0],/Le Chêne parlant/);
+  assert.match(page("works",{id:"contes",s:"le nuage rose"}), /class="partmatch"/);
+  assert.deepEqual(rowIds(page("works",{s:"François le Champi",section:"drama"})),["francois-play"]);
+  assert.deepEqual(rowIds(page("works",{s:"François le Champi",section:"fiction"})),["francois"]);
+  assert.match(page("works",{id:"francois"}), /1847–1848/);
+  assert.equal(rowIds(page("works",{section:"uncertain"})).length,2);
+  assert.equal(rowIds(page("works",{section:"press"})).length,3);
+  const filtered = rowIds(page("works",{period:"sixties",order:"latest"}));
+  const years = filtered.map(id=>bibliography.find(b=>b.id===id).year);
+  assert.ok(years.length && years.every((y,i)=>y>=1860 && y<1870 && (!i || years[i-1]>=y)));
+  assert.match(page("works",{s:"zzz-nonexistent"}), /查看全部书目/);
+  assert.doesNotMatch(page("works",{s:'"><em>test</em>'}), /<em>test/);
+});
+
+test("every bibliography detail has public references, valid connections and no missing values", () => {
+  const ids = new Set(bibliography.map(b=>b.id));
+  let references=0, parts=0, collections=0;
+  const hosts = new Set(["fr.wikisource.org","www.gutenberg.org","catalogue.bnf.fr","www.amisdegeorgesand.info","paul.argoud.net","lesarchivesduspectacle.net"]);
+  for (const b of bibliography) {
+    const detail = page("works",{id:b.id});
+    assert.doesNotMatch(detail,/undefined|\[object Object\]|NaN|没有找到这条书目/);
+    assert.ok(b.links.length && detail.includes("版本与出处"),b.id);
+    assert.ok(b.year<=b.end && b.name && b.fr && b.note,b.id);
+    assert.ok(b.related.every(id=>ids.has(id) && id!==b.id),b.id);
+    for(const k of b.events){
+      assert.ok(data.events[k], k);
+      assert.ok(detail.includes("id="+k), b.id+" / "+k);
+    }
+    for(const fields of [...b.links,...b.parts]){
+      const href=fields.at(-1), url=new URL(href);
+      assert.equal(url.protocol,"https:");
+      assert.ok(hosts.has(url.hostname));
+      assert.ok(detail.includes(href.replaceAll("&","&amp;")),href);
+    }
+    references+=b.links.length;
+    parts+=b.parts.length;
+    collections+=Number(b.parts.length>0);
+  }
+  assert.deepEqual([references,parts,collections],[234,141,8]);
 });

@@ -11,7 +11,7 @@ function topMenu(active) {
 function keyword(){
  const q=(state.q||'').trim();
  if(!norm(q))return missing('请试着输入人名、地名、书名或年份。','home');
- const books=works.filter(w=>includes(q,w.name,w.fr,w.date,workReadings[w.id][0]));
+ const books=bookSearchHits(q);
  const places=val(pl).filter(p=>includes(q,p.name,p.fr,p.address));
  const people=val(pp).filter(p=>includes(q,personKey(p))).sort((a,b)=>Number(b.name===q)-Number(a.name===q));
  const moments=val(ev).filter(e=>includes(q,eventTitle(e),dateOf(e),majorTexts[e.id]?.[1],pl[e.place]?.name)).sort(byYear);
@@ -19,7 +19,7 @@ function keyword(){
  const results=[
   ['人物','people',people,p=>pers(p.id,cardName(p.id))+desc(whoIntro[p.id]||personRole(p)),{s:q}],
   ['地点','map',places,p=>A('map',{id:p.id,who:p.events.some(k=>ev[k].here.includes('A'))?'A':'',mode:p.events.some(k=>ev[k].here.includes('A'))?'there':'all'},esc(placeName(p)),'inline')+desc(p.fr),{mode:'all',s:q}],
-  ['作品','works',books,w=>workLink(w,'inline')+desc(workReadings[w.id][0]),{}],
+  ['作品','works',books,bookHit,{s:q}],
   ['生平','years',moments,e=>event(e.id,true),{all:1,s:q}],
   ['书信','letters',mail,m=>A('letter',{id:m.id},esc(letterWhen(m)+'　'+letterWho(m)),'inline')+desc(letterSummary(m)),{all:1,s:q}]
  ].filter(a=>a[2].length);

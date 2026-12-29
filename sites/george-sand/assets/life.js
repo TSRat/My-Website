@@ -83,7 +83,7 @@ Object.assign(majorTexts,{
 });
 const eventRefs=ids=>uniq(arr(ids).flatMap(id=>ev[id]?.refs||[]));
 
-function worksView(){return worksArticle()}
+function worksView(){return worksIndexView()}
 
 const landmarkIds=arr('A01 A09 D06 D13 E01 F06 Y3325 Y3614 Y3810 Y4203 Y4604 Y4814 Y5211 Y5470 Y6581 Y6699 Y73126 Y7667');
 const yearPicks={1804:'A01 G21 A02',1808:'A04 A09',1833:'Y3302 Y3323 Y3325 Y3332 Y3336'};
@@ -113,7 +113,9 @@ function dateOf(e){
 function extraReading(id){
  if(['C01','C22'].includes(id))return A('map',{id:'ANG',who:'A'},'在巴黎地图上看她寄宿的学校 →','inline');
  if(id==='D06')return A('people',{id:'G'},'看看祖母怎样影响了奥罗尔 →','inline');
- const w=works.find(w=>w.ids.includes(id));return w?A('works',{id:w.id},'读《'+esc(w.name)+'》的来历 →','inline'):''
+ const guide=works.find(w=>w.ids.includes(id));
+ const more=bookIndex.filter(b=>b.events.includes(id)&&b.id!==guide?.id);
+ return [guide?A('works',{id:guide.id},'读《'+esc(guide.name)+'》的来历 →','inline'):'',...more.map(b=>A('works',{id:b.id},esc(bookDisplay(b)+'　'+b.genre)+' →','inline'))].filter(Boolean).join('　')
 }
 function nextYears(y){
  return `<nav class="across" aria-label="相邻年份">${y>1804?A('years',{year:y-1},'← '+(y-1)+' 年'):'<span></span>'}${A('years',{},'返回生平年表')}${y<1876?A('years',{year:y+1},(y+1)+' 年 →'):'<span></span>'}</nav>`
@@ -266,25 +268,24 @@ const workReadings={
  ]
 };
 const workLink=(w,style='')=>A('works',{id:w.id},esc('《'+w.name+'》'),style);
-const wikisource=(path,t='在维基文库读法文原作')=>ext('https://fr.wikisource.org/wiki/'+encodeURIComponent(path),t);
 function worksArticle(){
  const w=works.find(b=>b.id===state.id);
- const entry=x=>A('works',{id:x.id},`<span class="workdate">${esc(x.date)}</span><div><h3>${esc(x.name)}</h3><p>${esc(workReadings[x.id][0])}</p></div><span class="forward">→</span>`,'chapterpage workentry');
+ const entry=x=>A('works',{id:x.id,via:'guides',topic:state.topic},`<span class="workdate">${esc(x.date)}</span><div><h3>${esc(x.name)}</h3><p>${esc(workReadings[x.id][0])}</p></div><span class="forward">→</span>`,'chapterpage workentry');
  if(!w){
  const sel=workTopics.find(a=>a[0]===state.topic);
- return heading('乔治·桑','作品','从一个故事走进她写这本书的那几年。每部作品都能接着查当时的经历，或翻开原书。')+
- `<div class="lifegrid"><aside>${sectionChooser('按题材找书',`<nav class="stages">${A('works',{},'全部作品选读',!sel?'chosen':'')}${join(workTopics,([t,h,s])=>A('works',{topic:t},esc(s),sel?.[0]===t?'chosen':''))}</nav>`)}</aside>
+ return bookHeading(true)+
+ `<div class="lifegrid"><aside>${sectionChooser('按题材找书',`<nav class="stages">${A('works',{view:'guides'},'全部导读',!sel?'chosen':'')}${join(workTopics,([t,h,s])=>A('works',{view:'guides',topic:t},esc(s),sel?.[0]===t?'chosen':''))}</nav>`)}</aside>
  <div>${join(sel?[sel]:workTopics,([t,h,s])=>`<section class="workshelf"><h2>${esc(h)}</h2>${join(works.filter(w=>w.topic===t),entry)}</section>`)}</div></div>`
  }
- const topic=workTopics.find(x=>x[0]===w.topic),[question,plot,background,path]=workReadings[w.id],isLetters=w.id==='flaubert';
- let online=path?wikisource(path,w.id==='mauprat'?'到维基文库选择小说版':w.id==='francois'?'读小说原文':'查法文原作'):'';
- if(w.id==='francois')online+=wikisource('François_le_Champi_(Théâtre)','读剧本原文');
- return heading(w.date+' 年　'+topic[2],w.name,w.fr==='1848'?'法国二月革命后的报刊与公文':w.fr,A('works',{},'← 作品目录')+A('years',{year:w.date.slice(0,4)},'看 '+w.date.slice(0,4)+' 年的生平 →'))+
+ const topic=workTopics.find(x=>x[0]===w.topic),[question,plot,background]=workReadings[w.id],isLetters=w.id==='flaubert';
+ const b=bookById.get(w.id);
+ const head=b?bookPageHead(b):heading(w.date+' 年　'+topic[2],w.name,'法国二月革命后的报刊与公文',bookBack()+A('years',{year:'1848'},'看 1848 年的生平 →'));
+ return head+
  `<div class="workarticle"><article><h2>${esc(question)}</h2><p>${esc(plot)}</p><p>${esc(background)}</p>
- <div class="booklinks row">${online}</div>
+ ${b?bookResources(b,true):republicWorks()}
  ${isLetters?A('letters',{who:'GFL'},'查她和福楼拜的通信 →','backlink'):''}
- <h2>${isLetters?'桑怎样在信里谈写作':'从当时的记载看这部作品'}</h2>${featured(w.ids)}</article>
- <aside><h2>相关人物</h2><div class="row">${join(w.people,k=>pers(k))}</div>
+ <h2>${isLetters?'桑怎样在信里谈写作':'从当时的记载看这部作品'}</h2>${featured(b?[...new Set([...w.ids,...b.events])].sort((a,c)=>(ev[a]?.time||"").localeCompare(ev[c]?.time||"")):w.ids)}</article>
+ <aside>${b?bookAside(b):''}<h2>相关人物</h2><div class="row">${join(w.people,k=>pers(k))}</div>
  <h2>和这些经历一起读</h2>${join(w.links,k=>`<p>${event(k,true)}</p>`)}
  <h2>${esc(topic[2])}</h2>${join(works.filter(x=>x.topic===w.topic&&x!==w),x=>`<p>${workLink(x,'inline')}</p>`)}
  </aside></div>`
