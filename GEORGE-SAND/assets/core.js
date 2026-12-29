@@ -35,19 +35,59 @@ const group=(t,s,o=false,c='')=>`<details class="${c}" ${o?'open':''}><summary>$
 const missing=(x='没有符合条件的记录。可减少筛选条件，或换一个异名。',r=route,o={})=>`<div class="empty"><p>${esc(x)}</p>${A(r,o,'返回'+esc(docs[r]||'目录')+' →')}</div>`;
 function heading(eyebrow,title,sub='',actions=''){
  lastTitle=title;
- return `<div class="heading"><div class="overline">${esc(eyebrow)}</div><h1 id="title">${esc(title)}</h1>${desc(sub)}${actions?'<div class="row">'+actions+'</div>':''}</div>`
+ return `<div class="heading">${eyebrow&&eyebrow!=='乔治·桑'?'<div class="overline">'+dateLabel(eyebrow)+'</div>':''}<h1 id="title">${esc(title)}</h1>${desc(sub)}${actions?'<div class="row">'+actions+'</div>':''}</div>`
 }
 function tabbar(items,s,key='tab',r=route,keep={}){return `<nav class="tabs" aria-label="本页分类">${join(ent(items),([id,label])=>A(r,{...keep,[key]:id},esc(label),s===id?'chosen':'',s===id?'aria-current="page"':''))}</nav>`}
 const textin=(k,label,ph='',v=state[k]||'',attrs='')=>`<label>${esc(label)}<input name="${k}" type="search" value="${esc(v)}" placeholder="${esc(ph)}" ${attrs}></label>`;
-const select=(k,label,menu,v=state[k]||'',attrs='')=>`<label>${esc(label)}<select name="${k}" ${attrs}>${join(ent(menu),([a,t])=>`<option value="${esc(a)}" ${String(v)===a?'selected':''}>${esc(t)}</option>`)}</select></label>`;
+// 窄屏下的原生下拉框只能显示一行。给长选项留出换行空间，仍由 select 接收键盘和触控。
+const select=(k,label,menu,v=state[k]||'',attrs='')=>{
+ const choices=ent(menu),current=choices.find(([value])=>value===String(v))||choices[0];
+ const caption=current&&choices.some(([,name])=>String(name).length>4)?`<span class="selection" aria-hidden="true">${esc(current[1])}</span>`:'';
+ return `<label>${esc(label)}<select name="${k}" ${attrs}>${join(choices,([a,t])=>`<option value="${esc(a)}" ${String(v)===a?'selected':''}>${esc(t)}</option>`)}</select>${caption}</label>`
+};
+function showChoice({target}){
+ const caption=target.nextElementSibling;
+ if(target.tagName==='SELECT'&&caption?.classList.contains('selection'))caption.textContent=target.selectedOptions[0]?.text||''
+}
+document.addEventListener('input',showChoice);
+document.addEventListener('change',showChoice);
 const filter=(r,controls,preset={},text='筛选',reset=true)=>`<form class="filters" data-go="${r}" autocomplete="off">${join(ent(preset),([k,v])=>`<input name="${esc(k)}" value="${esc(v)}" type="hidden">`)}${controls}<button class="primary">${text}</button>${reset?A(r,preset,'清除','clear'):''}</form>`;
-const yrInput=(k='year',lab='年份')=>textin(k,lab,'如 1818',state[k]||'','inputmode="numeric" pattern="[0-9]{4}" maxlength="4"');
-const pers=(k,t='')=>pp[k]?A('people',{id:k},esc(t||pp[k].name),'inline'):esc(t||k);
+const yrInput=(k='year',lab='年份')=>textin(k,lab,'1818',state[k]||'','inputmode="numeric" pattern="[0-9]{4}" maxlength="4"');
+const pers=(k,t='')=>pp[k]?A('people',{id:k},dateParts(t||pp[k].name.replace(/(\d{4}) +年/g,'$1年')),'inline'):esc(t||k);
 const names=ks=>join(uniq(arr(ks)),k=>pers(k),'、');
-const event=(k,full=false)=>ev[k]?A('event',{id:k},esc(dateOf(ev[k])+'　'+eventTitle(ev[k])),full?'inline':'ref'):esc(k);
+// 中文姓名的中点不独占行首或行末，法文题名的标点随前一词换行。保持可复制的原文。
+function keepPunctuation(root){
+ const walker=doc.createTreeWalker(root,NodeFilter.SHOW_TEXT),names=[];
+ while(walker.nextNode()){
+  const node=walker.currentNode;
+  if(!node.data.includes('·')&&!(/ [;:!?]/.test(node.data)&&node.parentElement.closest('h1,h2,h3,[lang=fr]')))continue;
+  if(!node.parentElement.closest('select,textarea,svg,script,style,code,pre,.namedot,.punctpair'))names.push(node)
+ }
+ for(const node of names){
+  const text=node.data,parts=[];
+  let start=0;
+  for(const match of text.matchAll(/\p{Script=Han}(?:·\p{Script=Han})+|[\p{Script=Latin}\p{M}’'-]+ +[;:!?]/gu)){
+   const part=doc.createElement('span');
+   part.className=match[0].includes('·')?'namedot':'punctpair';part.textContent=match[0];
+   parts.push(text.slice(start,match.index),part);start=match.index+match[0].length
+  }
+  if(parts.length)node.replaceWith(...parts,text.slice(start))
+ }
+}
+// 只排印界面中的日期。检索、引文、原书记年都保留原字符串。
+function compactDate(value){
+ const date=String(value||'').replace(/(\d)\s+([年月日岁])/g,'$1$2').replace(/([年月日])\s+(?=\d)/g,'$1').replace(/\s*至\s*/g,'至').replace(/([约或])\s+(?=\d)/g,'$1');
+ return date.replace(/^(\d{4}年)(\d{1,2}月)(\d{1,2}日)至\1\2/,'$1$2$3至').replace(/^(\d{4}年)([^至]+)至\1/,'$1$2至')
+}
+function dateParts(value){
+ return esc(value).replace(/(?:约 *)?(?:(?:\d{4}–)?\d{4} *年(?: *\d{1,2} *月)?|\d{1,2} *月)(?: *\d{1,2} *日)?|\d{1,2} *日|\d{1,3} *岁|\d{4}–\d{4}/g,date=>'<span class="datepart">'+date.replace(/年(?= *\d{1,2} *月 *\d{1,2} *日)/,'年<wbr>')+'</span>').replace(/至(?=<span)/g,'至<wbr>')
+}
+const dateLabel=value=>dateParts(compactDate(value));
+const datedLabel=(date,title)=>`<span class="datedlink">${dateLabel(date)}</span> ${dateParts(title)}`;
+const event=(k,full=false)=>ev[k]?A('event',{id:k},datedLabel(dateOf(ev[k]),eventTitle(ev[k])),full?'inline':'ref'):esc(k);
 const elinks=ks=>join(uniq(arr(ks)),k=>event(k),' ');
 const loc=(k)=>pl[k]?A('map',{id:k,mode:'all'},esc(pl[k].name),'inline'):esc(k);
-const letter=(k,full=false)=>ll[k]?A('letter',{id:k},esc(letterWhen(ll[k])+'　'+letterWho(ll[k])),'ref'):esc(k);
+const letter=(k,full=false)=>ll[k]?A('letter',{id:k},datedLabel(letterWhen(ll[k]),letterWho(ll[k])),'ref'):esc(k);
 const letters=ks=>join(uniq(arr(ks)),k=>letter(k),' ');
 const lq=new Map();
 function push(m,k,v){if(!m.has(k))m.set(k,[]);m.get(k).push(v)}

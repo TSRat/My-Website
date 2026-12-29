@@ -102,9 +102,9 @@ const ageAt=e=>{
  if(e.hi&&e.hi<'1804-07-01')return e.yr===1804?'出生前':'';
  if(e.lo>'1876-06-08')return '桑去世后';
  if(e.ageMin==null||e.ageMin<0||!e.lo||e.lo<'1804-07-01')return '';
- if(e.ageMin!==e.ageMax)return e.ageMax>e.ageMin&&e.ageMax<72?e.ageMin+' 至 '+e.ageMax+' 岁':'';
+ if(e.ageMin!==e.ageMax)return e.ageMax>e.ageMin&&e.ageMax<72?e.ageMin+'至'+e.ageMax+'岁':'';
  if(e.ageMax===0)return e.id==='A02'?'约四个月大':'不满一岁';
- return e.ageMin+' 岁'
+ return e.ageMin+'岁'
 };
 function dateOf(e){
  if(howDated[e.id])return howDated[e.id];
@@ -125,36 +125,36 @@ function extraReading(id){
  return [guide?A('works',{id:guide.id},'读《'+esc(guide.name)+'》的来历 →','inline'):'',...more.map(b=>A('works',{id:b.id},esc(bookDisplay(b)+'　'+b.genre)+' →','inline'))].filter(Boolean).join('　')
 }
 function nextYears(y){
- return `<nav class="across" aria-label="相邻年份">${y>1804?A('years',{year:y-1},'← '+(y-1)+' 年'):'<span></span>'}${A('years',{},'返回生平年表')}${y<1876?A('years',{year:y+1},(y+1)+' 年 →'):'<span></span>'}</nav>`
+ return `<nav class="across" aria-label="相邻年份">${y>1804?A('years',{year:y-1},'← '+(y-1)+'年'):'<span></span>'}${A('years',{},'返回生平年表')}${y<1876?A('years',{year:y+1},(y+1)+'年 →'):'<span></span>'}</nav>`
 }
 function headlineEvent(e,mode){
  let k=mode==='featured'&&route!=='works'?extraReading(e.id):'',f=ageAt(e);
- return `<article class="moment ${mode}"><div class="momentwhen"><span>${esc(dateOf(e))}</span>${f?small(f):''}</div>
+ return `<article class="moment ${mode}"><div class="momentwhen"><span>${dateLabel(dateOf(e))}</span>${f?small(f):''}</div>
  <div><h3>${A('event',{id:e.id},esc(eventTitle(e)))}</h3>
- ${mode==='featured'&&eventBody(e)?'<p>'+esc(eventBody(e))+'</p>':''}
+ ${mode==='featured'&&eventBody(e)?'<p>'+dateParts(eventBody(e))+'</p>':''}
  ${k?'<p class="led">'+k+'</p>':''}
  ${mode==='featured'?cite(e.refs):''}</div></article>`
 }
 const featured=ids=>`<div class="lifeevents">${join(arr(ids).filter(k=>ev[k]),k=>headlineEvent(ev[k],'featured'))}</div>`;
 function stageMenu(active=''){
- return `<nav class="stages" aria-label="选择人生阶段">${join(eras,a=>A('years',{era:a.from},`<span>${a.from} – ${a.to}</span>${esc(a.title)}`,a===active?'at':'',a===active?'aria-current="page"':''))}</nav>`
+ return `<nav class="stages" aria-label="选择人生阶段">${join(eras,a=>A('years',{era:a.from},`<span>${a.from}–${a.to}</span>${esc(a.title)}`,a===active?'at':'',a===active?'aria-current="page"':''))}</nav>`
 }
 function chooseYear(active,now){
  const list=active?[active]:eras;
  return `<nav class="yearlist" aria-label="按年份阅读">${join(list,a=>join(stageYears(a),y=>A('years',{year:y},String(y),+now===y?'chosen':'',+now===y?'aria-current="page"':'')))}</nav>`
 }
 function yearSearch(){
- return filter('years',select('year','选择年份',{'':'所有年份',...Object.fromEntries(Array.from({length:73},(_,i)=>[i+1804,(i+1804)+' 年']))})+textin('s','查一件事','如分居、威尼斯'),'','查看',false)
+ return filter('years',select('year','选择年份',{'':'所有年份',...Object.fromEntries(Array.from({length:73},(_,i)=>[i+1804,(i+1804)+'年']))})+textin('s','事件或地点','如威尼斯'),'','查看',false)
 }
 function sectionChooser(label,body){return `<div class="sidewide"><h2>${label}</h2>${body}</div>`+group(label,body,false,'sidesmall')}
 function yearsOverview(a){
  let firsts=a?a.ids:landmarkIds;
  let next=a&&eras[eras.indexOf(a)+1],prev=a&&eras[eras.indexOf(a)-1];
- let n=a?`<nav class="across">${prev?A('years',{era:prev.from},'← '+prev.from+' – '+prev.to):'<span></span>'}${A('years',{},'看她的一生')}${next?A('years',{era:next.from},next.from+' – '+next.to+' →'):'<span></span>'}</nav>`:'';
- return heading(a?'生平年表　'+a.from+' – '+a.to:'1804 – 1876',a?a.title:'乔治·桑的一生',a?a.intro:'她小时候叫奥罗尔。父亲去世后，她跟着祖母在诺昂长大。二十多岁时，她离开丈夫，到巴黎写小说。后来，她把童年、婚姻和写作的经历写进了《我的一生》。')+
- `<div class="lifegrid"><aside>${a?A('years',{},'← 生平年表','backlink'):''}${sectionChooser('按人生阶段读',stageMenu(a)+A('years',{until:1803},'她出生以前的家事 →','backlink'))}</aside>
- <section>${a?'<h2>读其中一年</h2>'+chooseYear(a):yearSearch()}${n}
- <div class="sectionbar"><h2>${a?'这段时间发生了什么':'一生中的重要时刻'}</h2>${A('years',a?{from:a.from,until:a.to,all:1}:{all:1},'查更多事件 →')}</div>
+ let n=a?`<nav class="across">${prev?A('years',{era:prev.from},'← '+prev.from+'–'+prev.to):'<span></span>'}${A('years',{},'返回生平年表')}${next?A('years',{era:next.from},next.from+'–'+next.to+' →'):'<span></span>'}</nav>`:'';
+ return heading(a?'生平年表　'+a.from+'–'+a.to:'1804–1876',a?a.title:'乔治·桑的一生',a?a.intro:'她小时候叫奥罗尔。父亲去世后，她跟着祖母在诺昂长大。二十多岁时，她离开丈夫，到巴黎写小说。后来，她把童年、婚姻和写作的经历写进了《我的一生》。')+
+ `<div class="lifegrid"><aside>${sectionChooser('按人生阶段读',stageMenu(a)+A('years',{until:1803},'她出生以前的家事 →','backlink'))}</aside>
+ <section>${a?'<h2>按年份阅读</h2>'+chooseYear(a):yearSearch()}${n}
+ <div class="sectionbar"><h2>${a?'这段时间发生了什么':'一生中的重要时刻'}</h2>${A('years',a?{from:a.from,until:a.to,all:1}:{all:1},a?'查看这段时期的全部事件 →':'查看全部事件 →')}</div>
  ${featured(firsts)}${n||A('years',{all:1},'按年份、人物或地点查找事件 →','backlink')}</section></div>`
 }
 function annualView(y){
@@ -162,7 +162,7 @@ function annualView(y){
  let ids=yearHighlights(y).filter(k=>all.some(x=>x.id===k)),rest=all.filter(e=>!ids.includes(e.id));
  let primary=rest.filter(x=>x.yr===y&&x.end===y&&x.people.includes('A')),other=rest.filter(x=>!primary.includes(x));
  const listing=(rows,title)=>rows.length?`<section class="yearrest"><h2>${title}</h2>${paged(rows,eventRow,12,rows===primary?'page':'notes')}</section>`:'';
- return heading(a.from+' – '+a.to+'　'+a.title,y+' 年',yearNames[y]||'')+
+ return heading(a.from+'–'+a.to+'　'+a.title,y+'年',yearNames[y]||'')+
  `<div class="lifegrid"><aside>${A('years',{era:a.from},'← '+esc(a.title),'backlink')}${sectionChooser('选择这一时期的年份',chooseYear(a,y))}${A('map',{from:y,until:y,mode:'all'},'看这一年的地点 →','backlink')}${A('letters',{from:y,until:y},'查这一年的书信 →','backlink')}</aside>
  <section>${nextYears(y)}${ids.length?featured(ids):''}
  ${!all.length?note('这一年的事件暂时没有可靠的日期。可以回到这一时期，读前后的经历。'):''}
@@ -184,16 +184,16 @@ const works=[
  ['indiana','印第安娜','Indiana','1832','woman','F06 F07','E01 F18 Y3519 Y3614','A JS CD'],
  ['valentine','瓦朗蒂娜','Valentine','1832','woman','F18 F19','F06 Y3325','A'],
  ['lelia','莱莉亚','Lélia','1833','woman','Y3325 Y3327','Y3323 Y3332','A MU'],
- ['consuelo','康絮萝','Consuelo','1842 – 1843','woman','Y4203 Y4304','Y4107 Y3921','A'],
+ ['consuelo','康絮萝','Consuelo','1842–1843','woman','Y4203 Y4304','Y4107 Y3921','A'],
  ['mauprat','莫普拉','Mauprat','1837','home','Y3707 Y3714','Y3614','A'],
  ['mare','魔沼','La Mare au diable','1846','home','Y4604 Y4606','Y4619','A'],
- ['francois','弃儿弗朗索瓦','François le Champi','1847 – 1849','home','Y4735 Y4932','Y4856','A'],
- ['fadette','小法岱特','La Petite Fadette','1848 – 1849','home','Y4856 Y4918','Y4814 Y4932','A'],
- ['majorque','马略卡之冬','Un hiver à Majorque','1841 – 1842','public','Y4101 Y4201w','Y3810 Y3921','A CH'],
+ ['francois','弃儿弗朗索瓦','François le Champi','1847–1849','home','Y4735 Y4932','Y4856','A'],
+ ['fadette','小法岱特','La Petite Fadette','1848–1849','home','Y4856 Y4918','Y4814 Y4932','A'],
+ ['majorque','马略卡之冬','Un hiver à Majorque','1841–1842','public','Y4101 Y4201w','Y3810 Y3921','A CH'],
  ['republique','为共和国写的文章','1848','1848','public','Y4814 Y4822 Y4830','Y4856 Y5211','A'],
- ['memoir','我的一生','Histoire de ma vie','1854 – 1855','author','Y5470 Y55116','A01 A09 D06','A'],
+ ['memoir','我的一生','Histoire de ma vie','1854–1855','author','Y5470 Y55116','A01 A09 D06','A'],
  ['contes','祖母的故事','Contes d’une grand-mère','1873','author','Y73126','Y7642','A'],
- ['flaubert','与福楼拜谈小说的信','Correspondance','1875 – 1876','author','Y75169 Y7607','Y6699 Y66101','A GFL']
+ ['flaubert','与福楼拜谈小说的信','Correspondance','1875–1876','author','Y75169 Y7607','Y6699 Y66101','A GFL']
 ].map(([id,name,fr,date,topic,ids,links,people])=>({id,name,fr,date,topic,ids:arr(ids),links:arr(links),people:arr(people)}));
 
 const workReadings={
@@ -288,7 +288,7 @@ function worksArticle(){
  }
  const topic=workTopics.find(x=>x[0]===w.topic),[,plot,background]=workReadings[w.id],isLetters=w.id==='flaubert';
  const b=bookById.get(w.id);
- const head=b?bookPageHead(b):heading(w.date+' 年　'+topic[2],w.name,'法国二月革命后的报刊与公文',bookBack()+A('years',{year:'1848'},'看 1848 年的生平 →'));
+ const head=b?bookPageHead(b):heading(w.date+'年　'+topic[2],w.name,'法国二月革命后的报刊与公文',bookBack()+A('years',{year:'1848'},'看1848年的生平 →'));
  return head+
  `<div class="workarticle"><article>${guideBody(w,b,plot,background)}
  ${b?bookResources(b):republicWorks()}

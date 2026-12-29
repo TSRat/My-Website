@@ -196,10 +196,7 @@ const placeStories={
  GARG:['从 1857 年起，桑几次来到加尔吉莱斯。她有时只住上几天，随后又回到诺昂。','Y5756 Y6069 Y64103']
 };
 // Let dates, not database fields, separate successive visits.
-function mapDate(e){
- const d=dateOf(e).replace(/(\d)\s+(年|月|日)/g,'$1$2').replace(/([年月日])\s+(?=\d)/g,'$1').replace(/\s*至\s*/g,'至');
- return d.replace(/^(\d{4}年)(\d{1,2}月)(\d{1,2}日)至\1\2/,'$1$2$3至').replace(/^(\d{4}年)([^至]+)至\1/,'$1$2至')
-}
+function mapDate(e){return compactDate(dateOf(e))}
 function mapPosition(p){
  const sources={F:'法国市镇名录',B:'法国国家地址库',W:'GeoNames 地名库',I:'法国国家地理研究所',H:'瓦瑟罗巴黎旧地图',K:'英国历史建筑名录'};
  const coord=([x,y])=>'<span>'+(x<0?'西经':'东经')+Math.abs(x)+'°</span><span>'+(y<0?'南纬':'北纬')+Math.abs(y)+'°</span>';
@@ -228,7 +225,7 @@ function madridVisit(e){
  const originals=`<p>${ext(source,'在维基文库读《我的一生》的马德里一章')}</p>
  <div class="readinglinks">${A('event',{id:'LRD34'},'穿上制服拜访缪拉')+A('event',{id:'LRD35'},'镜子里的两个小姑娘')}</div>`;
  return `<article class="mapstory madrid">
- <time>${esc(mapDate(e))}</time>
+ <time>${dateParts(mapDate(e))}</time>
  <p>乔治·桑小时候叫奥罗尔。她快满四岁时，母亲带她来马德里看望父亲。父亲是缪拉的副官。每次去见缪拉，她都得穿上跟父亲一样的制服。毛皮捂得她发热，饰带压得她透不过气。</p>
  <p>桑在《我的一生》里说，许多往事是母亲帮她记起的。有一场戏，只有她自己记得。她抱着白兔对镜演戏，算上镜里的影子，正好是两个小姑娘、两只兔子。</p>
  ${group('在《我的一生》里读这段回忆',originals,false,'sourcefold madridnotes')}
@@ -261,7 +258,7 @@ function placePanel(p,es){
   if(e.id==='Y66125')return angersVisit(e);
   const caveat=mapMode(state)!=='there'&&!e.here.length&&state.role!=='小说场景'&&mapMode(state)!=='post'?
    desc(e.role==='小说场景'?'这个地点出现在小说里。':'这条记载没有说明谁亲自来过这里。'):'';
-  return `<article class="mapstory"><time>${esc(mapDate(e))}</time>${A('event',{id:e.id},esc(eventTitle(e)),'mapheadline')}${caveat}${visitRefs(e.refs)}</article>`
+  return `<article class="mapstory"><time>${dateParts(mapDate(e))}</time>${A('event',{id:e.id},esc(eventTitle(e)),'mapheadline')}${caveat}${visitRefs(e.refs)}</article>`
  };
  const french=p.fr.split(/\s+·\s+/)[0],others=here.filter(k=>k!==mapPerson(state));
  return `<div class="site">
@@ -285,7 +282,7 @@ function mapView(){
  const chosen=(target,t,ok)=>A('map',target,t,ok?'chosen':'',ok?'aria-current="page"':'');
  const nav=`<nav class="tabs" aria-label="按地点与人的关系查找">${chosen({},'她的足迹',mode==='there'&&self&&!isSchool)+chosen({mode:'post'},'书信地址',mode==='post')+chosen({mode:'all',role:'小说场景'},'小说场景',novel)+chosen({mode:'all'},'全部地点',mode==='all'&&!novel&&!isSchool)}</nav>`;
  const whereMenu={'there':'只看本人去过的地方',post:'看收件地址和邮戳',all:'包括提及、计划和虚构'};
- const form=filter('map',(isSchool?'<input type="hidden" name="period" value="school">':datesRange(from,until))+personMenu(who)+textin('s','地名或事情','诺昂、威尼斯、Nohant…')+select('mode','查找范围',whereMenu,mode)+group('更多条件',atlasTopics(mode,s.subject,role)+(tag?textin('tag','事件主题'):''),!!(role||s.subject||tag),'subfilter'),{},'查地图',false);
+ const form=filter('map',(isSchool?'<input type="hidden" name="period" value="school">':datesRange(from,until))+personMenu(who)+textin('s','地名或事情','如诺昂')+select('mode','查找范围',whereMenu,mode)+group('更多条件',atlasTopics(mode,s.subject,role)+(tag?textin('tag','事件主题'):''),!!(role||s.subject||tag),'subfilter'),{},'查地图',false);
  const options=group('查地名、人物或年份',form,!!(from||until||s.s||tag||who&&!self),'searchmore mapsearch');
  const picks=['NO','PAR','VEN','VAL','GARG','MAD'].filter(k=>totals[k]);
  const presets=`<div class="mapchoices">${join(picks,k=>A('map',{...s,who,id:k,page:'',v:chooseView(pl[k].pt),x:'',y:'',near:'',zoom:''},esc(placeName(pl[k])),sel?.id===k?'chosen':''))}${isSchool?A('map',{},'回到她一生的足迹 →'):self&&mode==='there'&&!from&&!until&&!s.s?A('map',{period:'school',who:'A',id:'ANG',v:'3'},'在巴黎寄宿时'):''}</div>`;

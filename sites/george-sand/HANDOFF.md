@@ -31,3 +31,13 @@
 提交前运行 `npm run build:george-sand`、`npm run validate:sites`，再用 `node --test tests/george-sand.test.mjs tests/site-maintenance-structure.test.mjs` 检查站点与入口。构建和校验成功，16 项测试通过。浏览器检查包括从情节找篇目、打开原文链接所在的段落、返回筛选结果，以及用键盘打开苏菲的两条旧链接。8,922 条出处均可读到所引原题。部分馆藏和旧报刊只提供目录，外部全文的可用性仍受各站限制。
 
 合并前检查固定版本预览，合并后核对 Pages 构建与线上文件。建议 Antigravity 在不同浏览器复查放大文字时的长标题、关系叙述的阅读顺序和键盘焦点。
+
+## 2026 年 12 月 30 日排版与阅读顺序
+
+本轮从主分支 `6b50b8a` 开始，使用 `codex/george-sand-type-20261230`。读者应能在手机和电脑上辨认中文题名、外文原题、年代与人物身份，放大字号后仍能选中长选项并回到原先的结果。页题和书名用宋体，说明和操作用系统无衬线体。中法文沿用字体自带的字距。姓名保留中点，日期保留约数、异说和存疑说明。作品搜索会指出篇目收在哪部书里。人物页分开显示交往记载与人物入口，区分父子两位莫里斯。
+
+提交范围为本站的 `index.html`、`assets/` 下的 `reader.css`、`pages.css`、`works.css`、`core.js`、`reader.js`、`history.js`、`life.js`、`atlas.js`、`works.js`，由构建更新的 `GEORGE-SAND/` 对应文件，本站 `DESIGN.md` 和本说明，以及 `tests/george-sand.test.mjs`。保留原有地址、公开资料、原题、引文和书信的检索键。其他站点及工作区中原有的未提交修改不在本轮范围内。
+
+提交前运行 `npm run build:george-sand`、`npm run validate:sites`、`npm run build:pages` 和 `npm run validate:pages`。15 条站点记录和 1,590 个资源引用校验通过。发布目录与 Pages 产物一致。`node --test tests/george-sand.test.mjs tests/site-maintenance-structure.test.mjs` 的 19 项测试通过。重点回归包括从情节查找收录作品、打开苏菲受洗记录和父亲的生平、核对书信列表与详情的存疑日期、用键盘打开书信来源菜单，以及在 320 像素宽度放大字号。
+
+Antigravity 复看了部分公开页面截图。已根据反馈核对同名人物和日期，长人名允许在窄屏分行。尚未在实体手机上确认所有系统字体和原生菜单。合并前打开本轮提交的独立预览，合并后核对 Pages 的发布记录和线上文件。今后更换字体时，优先复看窄屏上的法文标点、人名中点、标题换行和筛选框焦点。

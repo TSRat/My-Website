@@ -5,8 +5,8 @@ const bookSections={
  '':'全部书目',fiction:'小说',drama:'戏剧',tales:'童话与传说',life:'自传、游记与日记',
  letters:'书信',ideas:'随笔、评论与政论',uncertain:'署名待考',press:'报刊选读'
 };
-const bookEras={'':'全部年代',early:'1839 年及以前',forties:'1840 至 1849 年',fifties:'1850 至 1859 年',sixties:'1860 至 1869 年',late:'1870 至 1876 年',later:'身后出版'};
-const bookOrder={'':'默认顺序',oldest:'年代从早到晚',latest:'年代从晚到早',fr:'法文题名 A–Z',zh:'中文题名拼音'};
+const bookEras={'':'全部年代',early:'1839年及以前',forties:'1840–1849年',fifties:'1850–1859年',sixties:'1860–1869年',late:'1870–1876年',later:'身后出版'};
+const bookOrder={latest:'由晚到早',fr:'法文 A–Z',zh:'中文拼音'};
 const bookEra=y=>y<1840?'early':y<1850?'forties':y<1860?'fifties':y<1870?'sixties':y<=1876?'late':'later';
 const bookDate=b=>String(b.year)+(b.year!==b.end?'–'+b.end:'');
 const bookType=b=>[b.genre,b.credit].filter(Boolean).join('　');
@@ -93,10 +93,12 @@ function bookSearchHits(q){
  return hits.concat(works.filter(w=>!bookById.has(w.id)&&includes(q,w.name,w.fr,w.date,...guideWords(w.id),...workReadings[w.id].slice(0,3))))
 }
 function bookHit(b){
- if(!bookById.has(b.id))return A('works',{id:b.id,s:state.q,via:'search',kind:state.kind,page:state.page},esc(b.name)+'　专题导读','inline')+desc(readingGuides[b.id].question);
- const label=bookDisplay(b)+'　'+bookType(b),match=bookPartMatch(b,norm(state.q));
- return A('works',{id:b.id,s:state.q,via:'search',kind:state.kind,page:state.page},esc(label),'inline')+
-  desc([bookDate(b),b.fr,match||bookOpening(b)].filter(Boolean).join('　'))
+ const item=bookById.has(b.id),label=item?bookDisplay(b):b.name;
+ const title=A('works',{id:b.id,s:state.q,via:'search',kind:state.kind,page:state.page},esc(label),'inline');
+ const meta=item?[bookDate(b),b.genre,b.credit]:[b.date,'专题导读'];
+ const intro=item?bookPartMatch(b,norm(state.q))||bookOpening(b):readingGuides[b.id].question;
+ return `<div class="bookhit"><h3>${title}</h3>${b.fr?`<p class="origtitle" lang="fr">${esc(b.fr)}</p>`:''}
+ <div class="hitmeta">${join(meta.filter(Boolean),v=>`<span>${esc(v)}</span>`)}</div>${desc(intro)}</div>`
 }
 function bookBack(){
  if(state.via==='search'&&state.s)return A('search',{q:state.s,kind:state.kind,page:state.page},'← 返回搜索结果');
@@ -106,7 +108,7 @@ function bookBack(){
 function bookHeading(guides){
  const press=bookIndex.filter(b=>b.section==='press').length,uncertain=bookIndex.filter(b=>b.section==='uncertain').length;
  const lead=guides?'从一个问题读起。每篇导读都选出一段法文原文，再找一篇作品对照着读。':
-  '收录 '+(bookIndex.length-uncertain-press)+' 项作品与文集，另列 '+uncertain+' 篇署名待考的作品和 '+press+' 组报刊选读。';
+  '共 '+bookIndex.length+' 项，包括 '+(bookIndex.length-uncertain-press)+' 项作品与文集、'+uncertain+' 篇署名待考的作品和 '+press+' 组报刊选读。';
  const tabs=[['','作品目录',bookIndex.length],['guides','专题导读',works.length]];
  return heading('乔治·桑','作品',lead)+`<nav class="tabs booktabs" aria-label="阅读方式">${join(tabs,([view,label,n])=>{
   const chosen=guides===!!view;
@@ -148,10 +150,10 @@ function worksIndexView(){
  const how=group('书目怎样计数？','<p>分卷、译本和重印本合并列出。同名小说和改编剧分列。有独立发表记录的单篇可以单查，文集下的目录不另计数。</p><p>按起始年份筛选。通信与日程用记录的年代，其他条目的日期含义见详情。中文题名作为检索译名，版本以法文原题为准。</p>'+(bookEditions?bookEditions.explain():''),false,'bookhelp');
  const form=`<form class="booktools" data-go="works" role="search" aria-label="查找作品">
  ${section?`<input type="hidden" name="section" value="${section}">`:''}
- ${textin('s','书名、篇名或内容','中法文题名、人物或情节',state.s||'','maxlength="160"')}
+ ${textin('s','书名、篇名或内容','如印第安娜',state.s||'','maxlength="160"')}
  ${select('period','起始年代',bookEras)}
  ${bookEditions?bookEditions.filter():''}
- ${select('order','排序',state.s?{...bookOrder,'':'相关度'}:bookOrder)}
+ ${select('order','排序',state.s?{'':'相关度',oldest:'由早到晚',...bookOrder}:{'':'由早到晚',...bookOrder})}
  <button class="primary">查找</button></form>`;
  const context=Object.keys(bookParams()).some(k=>k!=='page');
  const summary=(rows.length<=20||context)?`<div class="booksummary"><span>${esc(bookSections[section])}${rows.length<=20?'，共 '+rows.length+' 项':''}</span>${context?A('works',{},'清除筛选','inline'):''}</div>`:'';
@@ -160,8 +162,8 @@ function worksIndexView(){
  <section aria-label="书目">${form}${summary}${paged(rows,bookRowLink,20,'page',empty)}</section></div>`
 }
 function bookPageHead(b){
- const year=b.year<=1876?A('years',{year:b.year},'看 '+b.year+' 年的生平 →'):'';
- const tag=bookDate(b)+' 年'+b.dateKind+'　'+bookType(b);
+ const year=b.year<=1876?A('years',{year:b.year},'看'+b.year+'年的生平 →'):'';
+ const tag=bookDate(b)+'年'+b.dateKind+'　'+bookType(b);
  return heading(tag,b.name,b.fr,bookBack()+year+(bookGuide(b)&&state.via!=='guides'?A('works',{view:'guides'},'全部导读 →'):'')).replace('<p class="muted">','<p class="muted" lang="fr">')
 }
 function bookAside(b){
