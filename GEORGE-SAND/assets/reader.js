@@ -75,7 +75,7 @@ function render(){
    else if(!narrow&&picking&&window.scrollY>$('#site').getBoundingClientRect().top+window.scrollY)target=$('#site');
  }
  if(route==='people'&&state.tie&&previousState.tie!==state.tie)target=$('#edge-note');
- (route==='map'&&target&&target.id==='site'?target:main).focus({preventScroll:true});
+ (target?.id==='edge-note'||(route==='map'&&target?.id==='site')?target:main).focus({preventScroll:true});
  if(target)target.scrollIntoView({block:'start'});
  else window.scrollTo(0,keepScroll?(positions.get(previousHash)||0):restore||0);
  if(route==='map'&&state.page&&$('#site'))$('#site').scrollIntoView({block:'start'});
@@ -101,6 +101,10 @@ doc.addEventListener('click',e=>{
  let a=e.target.closest('a'),b=e.target.closest('[data-act]');
  if(b?.dataset.act==='backtomap'){ ($('.cartomap')||$('.atlasindex')).scrollIntoView({block:'start'});$('#atlas a')?.focus({preventScroll:true});return }
  if((a?.classList.contains('skip')||a?.classList.contains('skiptop'))){e.preventDefault();main.focus();main.scrollIntoView();return}
- if(a&&a.getAttribute('href')===location.hash&&!e.metaKey&&!e.ctrlKey){e.preventDefault();render();return}
+ if(a&&a.getAttribute('href')===location.hash&&!e.metaKey&&!e.ctrlKey){
+   e.preventDefault();
+   if(a.matches('.tielist .edge')){$('#edge-note')?.focus({preventScroll:true});$('#edge-note')?.scrollIntoView({block:'start'});return}
+   render();return
+ }
 });
 render()

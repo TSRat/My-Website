@@ -715,3 +715,36 @@ main.letter .correspondent{margin:0 0 var(--u4);border-bottom:1px solid var(--ru
 main.letter .correspondent p{margin:0}
 main.letter .correspondent a{display:inline-flex;min-height:40px;align-items:center;overflow-wrap:anywhere}
 main.letter .correspondent .backlink{font:400 var(--ui)/1.5 var(--sans);margin:0}
+
+/* The date and the participants share a sentence on every screen. */
+.people .person .net.tielist{display:block;margin:var(--u5) 0 var(--u6)}
+.people .net.tielist .branches{border-left:1px solid var(--rule2);margin-left:.35rem;padding-left:var(--u4)}
+.people .net.tielist .branch{display:block;text-align:left;position:relative;border-bottom:1px solid var(--rule);padding:var(--u1) var(--u3) var(--u4)}
+.people .net.tielist .branch:before{content:"";position:absolute;left:calc(-1rem - 5px);top:1.35rem;bottom:auto;width:9px;height:9px;box-shadow:0 0 0 3px var(--paper);background:var(--link);border:0;border-radius:50%}
+.people .net.tielist .branch.selected:before{background:var(--rust)}
+.people .net.tielist .branch.selected{background:#f2ebdd}
+.people .net.tielist .branch .edge{position:static;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 var(--u2);padding:var(--u2) 0;min-height:44px;background:none}
+.people .net.tielist .edge :is(span,b){display:block;padding:0;text-wrap:wrap;font:400 var(--ui)/1.6 var(--sans)}
+.people .net.tielist .edge b{white-space:nowrap}
+.people .net.tielist .edge span:before,.people .net.tielist .edge span:after{display:none}
+.people .net.tielist .edge:hover b{text-decoration:underline}
+.people .net.tielist .tiestory{margin:0;color:var(--ink);font:400 var(--body)/1.75 var(--serif);text-wrap:pretty}
+.people .net.tielist .node{display:inline;padding:0;margin:0;min-height:0;text-decoration:underline;text-decoration-color:var(--rule2);position:static;border:0;background:none;font:inherit;text-wrap:wrap}
+.people .net.tielist .node:is(:hover,:focus-visible){background:var(--teal);text-decoration-color:currentColor}
+.people .net.tielist .relatedperson{display:block;color:var(--quiet);margin-top:var(--u1);font:400 var(--ui)/1.6 var(--sans)}
+@media(max-width:480px){
+ .people .net.tielist .branches{padding-left:var(--u3)}
+ .people .net.tielist .branch:before{left:calc(-.75rem - 5px)}
+ .people .net.tielist .branch{padding-inline:var(--u2)}
+}
+
+main .origtitle{display:block;max-width:100%;margin:var(--u1) 0;color:var(--quiet);font:400 var(--ui)/1.55 Georgia,"Times New Roman",var(--serif);overflow-wrap:anywhere;letter-spacing:normal}
+main .heading .origtitle{font-size:var(--body)}
+main .paperlink:hover .origtitle{color:var(--link)}
+main .bookresources .booklinks{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.editionlink{padding:var(--u2) 0;min-width:0;overflow-wrap:anywhere}
+.editionlink+.editionlink{border-top:1px solid var(--rule)}
+.editionlink a{display:inline-block;padding:var(--u2) 0;line-height:1.65}
+.readingstop .origtitle,.editionlink .origtitle{margin-top:0}
+
+main .journalnotes .origtitle{font:400 var(--ui)/1.5 var(--sans)}

@@ -12,6 +12,13 @@ const eras=[
 const eraFor=y=>eras.find(a=>+y>=a.from&&+y<=a.to);
 const dayText=s=>String(s||'').replace(/(\d{4})-(\d\d)(?:-(\d\d))?/g,(_,y,m,d)=>y+' 年 '+Number(m)+' 月'+(d?' '+Number(d)+' 日':'')).replace(/(\d{4})(?!\d| 年)/g,'$1 年');
 const majorTexts={
+ G05:['苏菲在圣日耳曼欧塞尔教堂受洗','1773 年 7 月 26 日是苏菲受洗的日子。仅凭这项记载，还不能确定她出生在哪一天。'],
+ G06:['苏菲的妹妹吕西出生','吕西的全名是吕西-玛丽。她于 1776 年 1 月在巴黎出生。记录里写的是几号，还看不清楚。'],
+ BPre07:['苏菲的父亲安托万-克洛德·德拉博德去世','据卢班编的《通信集》人名索引，苏菲的父亲死于 1781 年。这个年份还有待查对死亡登记。'],
+ BPre09:['苏菲的母亲玛丽-安娜·克洛卡尔去世','卢班编的《通信集》人名索引把苏菲母亲去世的年份记作 1790 年。苏菲何时开始做工，单凭这条记载还无法确定。'],
+ BPre10:['据卢班记载，苏菲在 1793 年已有一个三岁的孩子','卢班说，孩子的父亲是旺坦，人们也叫他圣夏尔。孩子的生辰不详，现有材料也不足以认定这个孩子就是卡罗琳。卢班还提到旺坦后来娶了别人。至于苏菲和旺坦是否结过婚，他也有疑问。'],
+ BPre11:['苏菲和妹妹吕西一同被捕','乔治·桑在自传里说，母亲苏菲先被关在拉布尔布监狱，中途又换了一处，才被送到英国女修院。吕西是否一直和姐姐关在一起，书里没有说清楚。监狱里有人称苏菲为“圣夏尔的妻子”。圣夏尔是旺坦的别名，仅凭这一称呼，还不能确定两人结过婚。'],
+
 D45:['二十六岁的奥罗尔结识了朱尔·桑多','两人在勒库德赖城堡见面。桑多后来成为她的恋人，也是她初到巴黎时合写小说的伙伴。两人何时开始相爱，不能单从初见的日期推断。'],
 D46:['夫妻俩商定，奥罗尔每年可以到巴黎住半年','奥罗尔和丈夫卡西米尔还约定了生活费。从谈妥这件事到她第一次独自去巴黎，隔了几个月。两人通过法庭正式分居，则是多年以后的事。'],
 G21:['奥罗尔出生前，父母在巴黎结了婚','父亲莫里斯·杜邦和母亲苏菲·德拉博德在巴黎旧第二区的市政厅结婚。莫里斯当天给母亲写了信，谈的是军衔和出发日期，信里没有提婚事。'],
@@ -168,8 +175,10 @@ function annualView(y){
 const workTopics=[
  ['woman','她笔下的女人能自己选择怎样生活吗？','婚姻、门第、信仰和舞台'],
  ['home','诺昂的田野和村庄怎样写进了小说？','贝里乡间的婚事、流言与偏见'],
- ['public','她在旅行和革命中为谁发言？','岛上的见闻与共和国的诞生'],
- ['author','回望一生时，她想把什么说给读者听？','自传、童话和谈创作的信']
+ ['public','她在旅行和革命中为谁发言？','旅行、战争和共和国'],
+ ['author','回望一生时，她想把什么说给读者听？','自传、童话与创作'],
+ ['stage','一个故事搬上舞台，要改动什么？','剧本、演员与诺昂的舞台'],
+ ['craft','靠一门手艺，能过上怎样的生活？','作坊、土地与工人的生活']
 ];
 const works=[
  ['indiana','印第安娜','Indiana','1832','woman','F06 F07','E01 F18 Y3519 Y3614','A JS CD'],
@@ -267,26 +276,26 @@ const workReadings={
   ""
  ]
 };
-const workLink=(w,style='')=>A('works',{id:w.id},esc('《'+w.name+'》'),style);
+const workLink=(w,style='')=>A('works',{id:w.id},esc('《'+guideTitle(w)+'》'),style);
 function worksArticle(){
  const w=works.find(b=>b.id===state.id);
- const entry=x=>A('works',{id:x.id,via:'guides',topic:state.topic},`<span class="workdate">${esc(x.date)}</span><div><h3>${esc(x.name)}</h3><p>${esc(workReadings[x.id][0])}</p></div><span class="forward">→</span>`,'chapterpage workentry');
+ const entry=x=>A('works',{id:x.id,via:'guides',topic:state.topic},`<span class="workdate">${esc(x.date)}</span><div><h3>${esc(guideTitle(x))}</h3><p>${esc(readingGuides[x.id].question)}</p></div><span class="forward">→</span>`,'chapterpage workentry');
  if(!w){
  const sel=workTopics.find(a=>a[0]===state.topic);
  return bookHeading(true)+
  `<div class="lifegrid"><aside>${sectionChooser('按题材找书',`<nav class="stages">${A('works',{view:'guides'},'全部导读',!sel?'chosen':'')}${join(workTopics,([t,h,s])=>A('works',{view:'guides',topic:t},esc(s),sel?.[0]===t?'chosen':''))}</nav>`)}</aside>
  <div>${join(sel?[sel]:workTopics,([t,h,s])=>`<section class="workshelf"><h2>${esc(h)}</h2>${join(works.filter(w=>w.topic===t),entry)}</section>`)}</div></div>`
  }
- const topic=workTopics.find(x=>x[0]===w.topic),[question,plot,background]=workReadings[w.id],isLetters=w.id==='flaubert';
+ const topic=workTopics.find(x=>x[0]===w.topic),[,plot,background]=workReadings[w.id],isLetters=w.id==='flaubert';
  const b=bookById.get(w.id);
  const head=b?bookPageHead(b):heading(w.date+' 年　'+topic[2],w.name,'法国二月革命后的报刊与公文',bookBack()+A('years',{year:'1848'},'看 1848 年的生平 →'));
  return head+
- `<div class="workarticle"><article><h2>${esc(question)}</h2><p>${esc(plot)}</p><p>${esc(background)}</p>
- ${b?bookResources(b,true):republicWorks()}
+ `<div class="workarticle"><article>${guideBody(w,b,plot,background)}
+ ${b?bookResources(b):republicWorks()}
  ${isLetters?A('letters',{who:'GFL'},'查她和福楼拜的通信 →','backlink'):''}
- <h2>${isLetters?'桑怎样在信里谈写作':'从当时的记载看这部作品'}</h2>${featured(b?[...new Set([...w.ids,...b.events])].sort((a,c)=>(ev[a]?.time||"").localeCompare(ev[c]?.time||"")):w.ids)}</article>
+ ${bookEvidence(w,b,isLetters)}</article>
  <aside>${b?bookAside(b):''}<h2>相关人物</h2><div class="row">${join(w.people,k=>pers(k))}</div>
- <h2>和这些经历一起读</h2>${join(w.links,k=>`<p>${event(k,true)}</p>`)}
+ ${w.links.length?'<h2>和这些经历一起读</h2>'+join(w.links,k=>`<p>${event(k,true)}</p>`):''}
  <h2>${esc(topic[2])}</h2>${join(works.filter(x=>x.topic===w.topic&&x!==w),x=>`<p>${workLink(x,'inline')}</p>`)}
  </aside></div>`
 }

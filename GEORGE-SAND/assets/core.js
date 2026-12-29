@@ -90,16 +90,39 @@ function bibliography(ids){
  for(const key of uniq(arr(ids))){
   const [title,location,link]=catalogueEntry(key);
   if(!title)continue;
-  const groupKey=title+'|'+(link||'');
-  if(!groups.has(groupKey))groups.set(groupKey,{title,link,where:new Set()});
+  const original=originalTitle(key);
+  const groupKey=title+'|'+(link||'')+'|'+original;
+  if(!groups.has(groupKey))groups.set(groupKey,{title,original,link,where:new Set()});
   if(location)groups.get(groupKey).where.add(location)
  }
  if(!groups.size)return '';
- return '<ul class="bibliography">'+join([...groups.values()],({title,where,link})=>
-  `<li>${link?ext(link,title):esc(title)}${where.size?'<span>'+esc([...where].join('、'))+'</span>':''}</li>`)+'</ul>'
+ return '<ul class="bibliography">'+join([...groups.values()],({title,original,where,link})=>
+  `<li>${link?ext(link,title):esc(title)}${originalMarkup(original,title)}${where.size?'<span>'+esc([...where].join('、'))+'</span>':''}</li>`)+'</ul>'
 }
 function refList(ids,options={},title='查看出处'){
  const content=bibliography(ids);
  return content?group(esc(title),content,false,'sourcefold'):''
 }
 const cite=ids=>refList(ids);
+
+function originalTitle(key){
+ const q=Q[key],y=D.year_sources[key];
+ if(q)return sourceTitles.web[key]||sourceTitles.editions[q.source]||'';
+ if(y?.source==='GC'){
+  const numeral=['','I','II','III','IV','V','VI','VII','VIII','IX'];
+  const n=Number(y.vol);
+  const vol=Number.isInteger(n)&&n>0&&n<40?'X'.repeat(Math.floor(n/10))+numeral[n%10]:y.vol;
+  return `Correspondance, tome ${vol}, éd. Georges Lubin. Chronologie, ${y.year}`
+ }
+ if(y?.source==='RDM')return 'Revue des Deux Mondes, '+y.year;
+ if(y)return sourceTitles.editions[y.source]||'';
+ return D.cl_dates[key]?'Correspondance de George Sand. Table de concordance':''
+}
+function originalMarkup(text,shown=''){
+ if(!text||norm(shown).includes(norm(text)))return '';
+ let lang='fr';
+ if(/^(?:The |She and he|François the waif|Winter in Majorca|George Sand(?:\. A Woman| and )|Frederic Chopin\. His|Literary production|Catalog of Solar Eclipses|Englishmen in|Voyage, Voyage\. Long)/.test(text))lang='en';
+ if(text.includes('Zanim został'))lang='pl';
+ if(text.includes('en España'))lang='es';
+ return `<cite class="origtitle" lang="${lang}">${esc(text)}</cite>`
+}

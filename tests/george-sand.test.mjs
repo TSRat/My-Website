@@ -125,7 +125,7 @@ test("the six volumes have distinct direct links and print references are useful
 const bibliography = JSON.parse(runInContext("JSON.stringify(bookIndex)", ctx));
 const rowIds = html => [...html.matchAll(/<a\b[^>]*href="#works\?id=([a-z0-9-]+)[^"]*"[^>]*>/g)].filter(m => m[0].includes('class="workline"')).map(m => m[1]);
 
-test("the works index paginates every title exactly once and preserves all 13 guide URLs", () => {
+test("the works index paginates every title exactly once and retains the original guides and lists every new reading", () => {
   assert.equal(bibliography.length, 148);
   const totals = {};
   for (const {section} of bibliography) totals[section] = (totals[section] || 0) + 1;
@@ -136,7 +136,7 @@ test("the works index paginates every title exactly once and preserves all 13 gu
   assert.deepEqual(ids.sort(), bibliography.map(b => b.id).sort());
   assert.equal(new Set(ids).size, ids.length);
   assert.match(text(pages[0]), /143 项作品与文集/);
-  assert.equal((page("works", {view:"guides"}).match(/chapterpage workentry/g) || []).length, 13);
+  assert.equal((page("works", {view:"guides"}).match(/chapterpage workentry/g) || []).length, 36);
   for (const id of Object.keys(runInContext("workReadings", ctx))) {
     assert.match(page("works",{id}), /class="workarticle"/);
   }
@@ -193,4 +193,109 @@ test("every bibliography detail has public references, valid connections and no 
     collections+=Number(b.parts.length>0);
   }
   assert.deepEqual([references,parts,collections],[234,141,8]);
+});
+
+const guides = JSON.parse(runInContext("JSON.stringify(readingGuides)", ctx));
+
+test("every work and every item in a collection has its own searchable introduction", () => {
+  const intros = [], descriptions = [];
+  for (const b of bibliography) {
+    const doc = page("works", {id:b.id});
+    assert.notEqual(b.intro, b.note);
+    assert.ok(doc.includes(b.intro) && doc.includes(b.note), b.id);
+    assert.equal(b.parts.length, b.partIntros.length);
+    const rows = Array.from(doc.matchAll(/<div class="partbody">([\s\S]*?)<\/div>/g), m => m[1]);
+    assert.equal(rows.length, b.parts.length, b.id);
+    b.partIntros.forEach((s, i) => {
+      assert.ok(rows[i].includes(b.parts[i][0]) && rows[i].includes(s), b.parts[i][0]);
+    });
+    intros.push(b.intro);
+    descriptions.push(...b.partIntros);
+  }
+  assert.equal(new Set(intros).size, 148);
+  assert.equal(new Set(descriptions).size, 141);
+  assert.deepEqual(rowIds(page("works", {s:"鸡毛掸子"})), ["contes"]);
+  assert.match(page("works", {id:"contes",s:"鸡毛掸子"}), /class="partmatch"[^]*?鸡毛掸子/);
+  assert.match(page("search",{q:"鸡毛掸子"}), /#works\?id=contes/);
+});
+
+test("all six topics link readings, passages and companion works in both directions", () => {
+  assert.equal(Object.keys(guides).length, 36);
+  const topics = new Set();
+  for (const [id,g] of Object.entries(guides)) {
+    const doc = page("works", {id,via:"guides",topic:g.topic});
+    assert.ok(doc.includes(g.question), id);
+    assert.equal(g.sections.length, 2);
+    for (const section of g.sections) {
+      assert.equal(section.length, 3);
+      assert.ok(section.every(p => doc.includes(p)), id);
+    }
+    assert.ok(doc.includes(g.stop[0]) && doc.includes(g.stop[1]), id);
+    assert.ok(guides[g.pair[0]] && id !== g.pair[0]);
+    assert.ok(doc.includes("id="+g.pair[0]) && doc.includes(g.pair[1]), id);
+    assert.ok(page("works", {view:"guides",topic:g.topic}).includes("id="+id), id);
+    topics.add(g.topic);
+  }
+  assert.equal(topics.size, 6);
+});
+
+test("readers can find the original title of every cited edition, chapter and chronology", () => {
+  const inspect = runInContext(`key => {
+    const title = originalTitle(key);
+    const html = bibliography([key]);
+    return !!title && norm(html).includes(norm(esc(title)));
+  }`,ctx);
+  const keys = [data.Q,data.year_sources,data.cl_dates].flatMap(Object.keys);
+  assert.equal(keys.length,8922);
+  assert.deepEqual(keys.filter(key=>!inspect(key)),[]);
+  const hasTitle = runInContext(`(area,key,html) => {
+    const title=sourceTitles[area][key];
+    return !!title && norm(html).includes(norm(esc(title)));
+  }`,ctx);
+  for (const b of bibliography) {
+    const doc = page("works",{id:b.id});
+    const links = Array.from(doc.matchAll(/<div class="editionlink">([\s\S]*?)<\/div>/g), match=>match[1]);
+    assert.equal(links.length,b.links.length);
+    b.links.forEach(([,url],i)=>assert.ok(hasTitle("versions",url,links[i]),url));
+    if (guides[b.id]) assert.ok(hasTitle("stops",b.id,doc.match(/<div class="readingstop">([\s\S]*?)<\/div>/)?.[1] || ""), b.id);
+  }
+  assert.match(page("event",{id:"G05"}), /class="origtitle" lang="fr"/);
+});
+
+test("Sophie’s family history distinguishes the baptism, her sister’s birth and uncertain dates", () => {
+  for (const tie of ["T065367fc81","T593d45deac"]) {
+    const doc = page("people",{id:"S",tie});
+    const list = doc.split('class="net tielist"')[1].split('id="edge-note"')[0];
+    const entries = Array.from(list.matchAll(/<p class="tiestory">([\s\S]*?)<\/p>/g), m=>text(m[1]).replace(/\s/g,""));
+    assert.equal(entries.filter(s=>s.includes("苏菲在圣日耳曼欧塞尔教堂受洗")).length,1);
+    assert.ok(entries.some(s=>/她的父亲是安托万.*母亲是玛丽/.test(s)));
+    assert.ok(entries.includes("苏菲的妹妹吕西出生。"));
+    assert.ok(entries.some(s=>/苏菲的父亲.+去世/.test(s)));
+    assert.ok(entries.some(s=>/苏菲的母亲.+去世/.test(s)));
+    assert.ok(entries.some(s=>s.includes("已有一个三岁的孩子")));
+    assert.ok(entries.some(s=>s.includes("苏菲")&&s.includes("旺坦")&&s.includes("尚无定论")));
+    assert.ok(entries.some(s=>s.includes("苏菲和妹妹吕西一同被捕")));
+    for (const id of ["CLD","MAC","LU","VCH","VAN"]) assert.ok(list.includes("#people?id="+id));
+    assert.equal((list.match(/aria-current="true"/g)||[]).length,1);
+    assert.ok(list.includes("tie="+tie));
+    assert.doesNotMatch(list,/→|←|>姐<|>丧父<|>丧母</);
+  }
+  assert.match(page("event",{id:"G05"}), /受洗的日子.*不能确定她出生/);
+  assert.match(page("event",{id:"G06"}), /苏菲的妹妹吕西出生/);
+  assert.match(page("people",{id:"LU"}), /苏菲.*妹妹.*吕西出生/);
+});
+
+test("each account keeps the two people in their roles, whichever person the reader opens", () => {
+  const inspect = runInContext(`r => {
+    const line = storyText(r,(id,label)=>label||tieName(id,r));
+    const sides = [r.source,r.target].map(id=>{
+      const html=tieItem(pp[id],[r],r,{},tieDate);
+      const main=html.match(/<p class="tiestory">([\\s\\S]*?)<\\/p>/)?.[1]||'';
+      return [main.replace(/<[^>]+>/g,''),main.includes('href="#people?id='+(id===r.source?r.target:r.source)+'"')];
+    });
+    return !!line && sides.every(([text,hasLink])=>text===esc(line)&&hasLink) && /[。？！]$/.test(line);
+  }`,ctx);
+  const items=Object.values(data.relations);
+  assert.ok(items.length>=2300);
+  assert.deepEqual(items.filter(r=>!inspect(r)).map(r=>r.id),[]);
 });
