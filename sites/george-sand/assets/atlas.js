@@ -236,7 +236,7 @@ function madridVisit(e){
 }
 function angersVisit(e){
  const day=(iso,txt,body)=>`<section><time datetime="${iso}">${txt}</time><div>${body}</div></section>`;
- const read='<p>乔治·桑《日程簿》第三卷，第 392 页，1866 年 9 月 18 日和 19 日。</p>'+bibliography(['F20p5']);
+ const read='<p>乔治·桑《日程簿》第三卷，第 392 页，1866 年 9 月 18 日和 19 日。</p>'+originalMarkup(sourceTitles.editions.AG3)+bibliography(['F20p5']);
  return `<article class="mapstory journey">
   ${day('1866-09-18','1866年9月18日',`<p>乔治·桑从普卢阿内勒出发，在欧赖吃过饭，晚上九点乘火车到了昂热。</p><p>她在《日程簿》里抱怨，晚饭又贵又难吃。好在床铺舒服，她这一夜睡得很香。</p>`)}
   ${day('1866-09-19','9月19日','<p>清晨散步时，她看到大教堂上的石雕人像。窄街两旁的老房子，在她眼里像要一齐扑倒下来。上午九点，她乘火车离开了昂热。</p>')}

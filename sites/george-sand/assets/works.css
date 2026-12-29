@@ -101,3 +101,45 @@ main.works .heading .muted[lang=fr]{font:400 var(--lead)/1.55 Georgia,serif}
  .booktools{gap:var(--u2)}
  .booktools select{padding-inline:var(--u1);font-size:var(--ui)}
 }
+
+/* 作品简介、细读和篇目 */
+.workline{row-gap:var(--u1)}
+.workpreview{grid-column:2/5;grid-row:2;color:var(--ink);font:400 var(--body)/1.8 var(--serif)}
+.workarticle .bookintro,.workarticle .closeguide{max-width:36em}
+.workarticle .bookintro{margin:0;line-height:1.95}
+.workarticle .closeguide h2{margin-bottom:var(--u2)}
+.workarticle .closeguide h3{font:600 var(--lead)/1.65 var(--serif);color:var(--pine);margin:var(--u6) 0 var(--u2)}
+.workarticle .closeguide p,.workarticle .partbody p{margin:0 0 var(--u3);line-height:1.95}
+.workarticle .comparework{border-top:1px solid var(--rule);margin-top:var(--u6)}
+.readingstop a,.comparework a,.readjumps button,.partstitle label{display:inline-flex;align-items:center;min-height:44px}
+.readingstop a,.readjumps button,.partstitle label{font:400 var(--ui)/1.6 var(--sans);color:var(--link)}
+.readingstop a:hover,.readjumps button:hover{color:var(--pine);text-decoration:underline}
+.readjumps,.partstitle{display:flex;gap:0 var(--u5);align-items:center;flex-wrap:wrap}
+.readjumps button{background:transparent;border:0;padding:0;cursor:pointer}
+.readjumps{margin-top:var(--u2)}
+.partstitle{justify-content:space-between;margin-bottom:var(--u3)}
+.partstitle label{gap:var(--u2);cursor:pointer}
+.partstitle input{width:1rem;height:1rem;margin:0;accent-color:var(--pine)}
+.workarticle .partstitle h2{margin:0}
+.bookcontents:has(.partstitle input:checked) .partbody p{display:none}
+.partbody{min-width:0;flex:1}
+.workparts a{padding-bottom:var(--u2)}
+.workparts a>span:first-child{font-weight:600}
+.workparts a,.workarticle h2[tabindex]{scroll-margin-top:6rem}
+.workarticle .partbody p{padding-inline:var(--u1);font-size:var(--body);max-width:36em;margin-bottom:var(--u5)}
+.workparts .partmatch{box-shadow:inset 2px 0 var(--link);padding-inline:var(--u2)}
+@container booklist (max-width:48rem){
+ .workpreview{grid-column:2/4;grid-row:3}
+}
+@container booklist (max-width:38.75rem){
+ .workpreview{grid-column:1/-1;grid-row:4}
+}
+@media(max-width:620px){
+ .workarticle .closeguide h3{margin-top:var(--u5)}
+ .workarticle .partbody p{padding-inline:0}
+ .readjumps{column-gap:var(--u3)}
+}
+@media print{
+ .bookcontents:has(.partstitle input:checked) .partbody p{display:block}
+ .readjumps,.partstitle label{display:none}
+}
