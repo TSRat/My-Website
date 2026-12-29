@@ -9,10 +9,10 @@ const inYears=(e,s=state)=>{
  return (!from||(e.hi||e.lo||'')>=from+'-01-01')&&(!until||(e.lo||e.hi||'9999')<=until+'-12-31')
 };
 const rangeNotice=s=>s.from&&s.until&&s.from>s.until?note('起年晚于止年，请交换两端。'):'';
-const dynLabel=(s=state)=>s.period==='school'?'1818.01.12 – 1820.04.12':s.year||[s.from||'最早',s.until||'最晚'].join(' – ');
+const dynLabel=(s=state)=>s.period==='school'?'1818.01.12–1820.04.12':s.year||[s.from||'最早',s.until||'最晚'].join('–');
 const taglist=kind=>Object.fromEntries(uniq(kind).sort((a,b)=>a.localeCompare(b,'zh-Hans')).map(t=>[t,t]));
 const matchesPerson=(k,s)=>!s||(pp[s]?s===k:pp[k]&&includes(s,personKey(pp[k])));
-const personMenu=(v,k='who')=>textin(k,'人物','如 肖邦、阿利普',(v==='A'?'乔治·桑':pp[v]?.name)||v||'','list="namebank"')+'<datalist id="namebank">'+join(val(pp).sort(byNames),p=>`<option value="${p.id==='A'?'乔治·桑':esc(p.name)}">${esc(p.fr)}</option>`)+'</datalist>';
+const personMenu=(v,k='who')=>textin(k,'人物','如肖邦',(v==='A'?'乔治·桑':pp[v]?.name)||v||'','list="namebank"')+'<datalist id="namebank">'+join(val(pp).sort(byNames),p=>`<option value="${p.id==='A'?'乔治·桑':esc(p.name)}">${esc(p.fr)}</option>`)+'</datalist>';
 const isP=(a,who)=>!who||a.some(k=>pp[who]?k===who:matchesPerson(k,who));
 const peopleForYear=(x,from,until)=>x.events.map(k=>ev[k]).filter(e=>inYears(e,{from,until}));
 function yearlyChart(src=val(ev),s=state,r='years',keep={}){
@@ -30,7 +30,7 @@ function eventView(){
  let ties=val(rr).filter(a=>a.event===e.id),lc=uniq(e.refs.flatMap(t=>lq.get(t)||[])),age=ageAt(e);
  const plus=extraReading(e.id),who=e.people.filter(k=>k!=='A'),where=e.place&&pl[e.place];
  let list=yearHighlights(e.yr).filter(id=>id!==e.id);
- const time=mapDate(e)+(age?'　'+age.replace(/(\d)\s+岁/g,'$1岁'):'');
+ const time=mapDate(e)+(age?' '+age.replace(/(\d)\s+岁/g,'$1岁'):'');
  const lead=eventBody(e),ordered=e.refs;
  return heading(time,eventTitle(e),lead,A('years',{year:e.yr},'← 回到'+e.yr+'年')+ (where?A('map',{id:e.place,mode:e.here.includes('A')?'there':'all',who:e.here.includes('A')?'A':'',from:e.yr,until:e.end},'在地图上看'+esc(placeName(where))+' →'):'')) +
  `<div class="storygrid"><article>
@@ -59,7 +59,7 @@ function yearView(){
  let label=period==='school'?'在巴黎寄宿的两年':year?year+' 年的事件':until==='1803'?'奥罗尔出生前的家事':'查找生平事件';
  let intro=period==='school'?'从 1818 年 1 月 12 日到 1820 年 4 月 12 日。两端日期都是根据材料推算的。这期间也发生了与学校无关的事。':'';
  return heading('生平年表',label,intro,A('years',{},'← 回到她的一生')+(year?A('years',{year},'读这一年的主要经历'):'')+A('map',{...controls,who,mode:'all',tag,s},'查看相关地点 →'))+
- filter('years',(period==='school'?'<input type="hidden" name="period" value="school">':textin('from','从哪年起','不限',year||from,'inputmode="numeric" maxlength="4" pattern="[0-9]{4}"')+textin('until','到哪年为止','不限',year||until,'inputmode="numeric" maxlength="4" pattern="[0-9]{4}"'))+personMenu(who)+select('tag','事件类型',{'':'全部',...tags})+textin('s','事件或地点','如 结婚、意大利'),{all:1},'查找')+
+ filter('years',(period==='school'?'<input type="hidden" name="period" value="school">':textin('from','从哪年起','不限',year||from,'inputmode="numeric" maxlength="4" pattern="[0-9]{4}"')+textin('until','到哪年为止','不限',year||until,'inputmode="numeric" maxlength="4" pattern="[0-9]{4}"'))+personMenu(who)+select('tag','事件类型',{'':'全部',...tags})+textin('s','事件或地点','如意大利'),{all:1},'查找')+
  rangeNotice(state)+paged(shown,eventRow,14,'page',missing('暂时没有符合这些条件的事件。可以扩大年代范围或改用人名搜索。','years',{all:1}))
 }
 const circles=[
@@ -78,7 +78,7 @@ function personRole(p) {
 const cardName=k=>k==='A'?'奥罗尔·杜邦（乔治·桑）':pp[k]?.name||'';
 function personRow(p){
  const title=whoIntro[p.id]||personRole(p);
- return A('people',{id:p.id},`<div><h3>${esc(cardName(p.id))}</h3><span lang="fr">${esc(p.fr)}</span><p>${esc(title)}</p></div><span class="forward" aria-hidden="true">→</span>`,'friendrow')
+ return A('people',{id:p.id},`<div><h3>${esc(cardName(p.id))}</h3><span lang="fr">${esc(p.fr)}</span><p>${dateParts(title)}</p></div><span class="forward" aria-hidden="true">→</span>`,'friendrow')
 }
 function peopleView(){
  let {id,s='',year='',role='',circle=''}=state;
@@ -88,7 +88,7 @@ function peopleView(){
  const priority=p=>!s?0:p.name===s||p.fr===s?-3:p.aliases.some(x=>norm(x)===norm(s))?-2:norm(p.name).includes(norm(s))?-1:0;
  const list=val(pp).filter(p=>includes(s,personKey(p))&&includes(role,p.role)&&(!year||p.events.some(k=>inYears(ev[k]))||p.relations.some(k=>inYears(rr[k])))).sort((a,b)=>priority(a)-priority(b)||Number(preferred.includes(b.id))-Number(preferred.includes(a.id))||byNames(a,b));
  const header=heading('乔治·桑','她身边的人','从诺昂家里的亲人到巴黎文坛的朋友，点开姓名就能看两个人在何时相识、共同经历过什么，或读他们之间的信。');
- const form=filter('people',textin('s','姓名、别名或法文名','莫里斯、肖邦、Flaubert…')+textin('role','身份','作家、教师、画家…')+yrInput(),{},'找人');
+ const form=filter('people',textin('s','姓名、别名或法文名','如莫里斯')+textin('role','身份','如作家')+yrInput(),{},'找人');
  const menu=tabbar(Object.fromEntries([...circles.map(c=>[c.id,c.title]),['all','全部人物']]),all?'all':(chosen||circles[0]).id,'circle');
  const guide=all||chosen&&chosen.id!=='family'?'':`<p class="checkintro">${pers('A','乔治·桑')}小时候名叫奥罗尔。她的父亲和儿子都叫莫里斯。${A('letters',{},'查他们的家书 →','inline')}</p>`;
  return header+form+menu+guide+`<div class="friendlist">${all?paged(list,personRow,18,'page',missing('没有找到符合这些条件的人。可以只填姓氏，或试试法文拼法。','people')):join((chosen||circles[0]).ids.filter(k=>pp[k]),k=>personRow(pp[k]))}</div>`
@@ -98,10 +98,11 @@ const tieDate=r=>r.letter&&ll[r.letter]?letterWhen(ll[r.letter]):ev[r.event]&&ev
 function relationRow(r,combined=false){
  const baptism=combined===true&&r.event==='G05';
  const e=ev[r.event],l=ll[r.letter];
- const info=e?(tieComment[e.id]||eventBody(e)):l?letterSummary(l):'';
- return `<div class="entry">${l?'':baptism?`<p class="tiepair">父亲　${pers('CLD')}<br>母亲　${pers('MAC')}</p>`:`<p class="tiepair">${pers(r.source)}　与　${pers(r.target)}</p>`}
- <h3>${esc(baptism?'苏菲受洗':l?letterWho(l):diagramTie(r))}</h3>${small(tieDate(r))}${desc(info)}
- ${e?'<p>'+event(e.id,true)+'</p>':''}${l?'<p>'+A('letter',{id:l.id},l.toc?.url?'查看这封信和法文原文 →':'查看这封信的日期和出处 →','ref')+'</p>':''}
+ const sameEvent=e&&route==='event'&&e.id===state.id;
+ const info=e?(tieComment[e.id]||(sameEvent?'':eventBody(e))):l?letterSummary(l):'';
+ return `<div class="entry">${l?'':baptism?`<p class="tiepair">父亲　${pers('CLD')}<br>母亲　${pers('MAC')}</p>`:`<h3 class="tiepair">${pers(r.source)} 与 ${pers(r.target)}</h3>`}
+ ${baptism||l?`<h3>${esc(baptism?'苏菲受洗':letterWho(l))}</h3>`:`<p class="tiestory">${dateParts(diagramTie(r))}</p>`}${sameEvent?'':'<span class="small">'+dateLabel(tieDate(r))+'</span>'}${desc(info)}
+ ${e&&!sameEvent?'<p>'+event(e.id,true)+'</p>':''}${l?'<p>'+A('letter',{id:l.id},l.toc?.url?'查看这封信和法文原文 →':'查看这封信的日期和出处 →','ref')+'</p>':''}
  ${refList(r.refs,{},'查看这段来往的出处')}${r.detail?group('关于这段来往的补充说明',desc(micro(r.detail))):''}</div>`
 }
 // Short labels are local to the diagram. Person records and link names retain the full identity.
@@ -931,7 +932,7 @@ const tiePhrases={
  赠节礼:'甲送了节日礼物给乙。',讲故事:'甲给女儿乙讲故事。',谈生意:'甲与乙谈生意。'
 };
 const tieName=(id,r)=>({
- FMX:'弗朗索瓦丝',JG:'珍妮-加布里埃尔',MD:'莫里斯·杜邦',MS:'莫里斯·迪德望',VCH:r.source==='S'?'一个三岁的孩子':'1793 年记载中的三岁孩子',
+ FMX:'弗朗索瓦丝',JG:'珍妮-加布里埃尔',MD:'莫里斯·杜邦',MS:'莫里斯·迪德望',VCH:r.source==='S'?'一个三岁的孩子':'1793年记载中的三岁孩子',
  MCA3:'玛丽·卡约',REN69:'勒内',BERTP:'老贝尔东',SC:'苏菲',VCOL:'科兰',CLQT:'克洛卡尔',NINI:'妮妮',FNO68:'奶妈的女儿',GLUG:'乔治',CAR65:'卡罗琳',LCAL:'莉娜',JBR59:'让',JE69:'让',FPER:'佩里瓜太太'
 })[id]||diagramName(id,r);
 function storyText(r,name){
@@ -988,14 +989,14 @@ function relationGraph(p,ties,from,until){
  let {items:visible}=pages[here],prev=pages[here-1]?.items[0],next=pages[here+1]?.items[0];
  const peek=(r,s)=>r?.lo?s+'　'+r.lo.slice(0,4):s;
  const pageLink=(r,x)=>r?opt({tie:r.id},x):'';
- const day=r=>esc(tieDate(r).replace(/ *([年月日]) */g,'$1')).replace(/(\d{4}年)?(\d{1,2}月\d{1,2}日)/g,'$1<wbr><time class="tieday">$2</time>');
+ const day=r=>dateLabel(tieDate(r));
  const groups=[];
  for(const r of visible){
   if(p.id==='S'&&r.event==='G05'&&groups.at(-1)?.[0].event==='G05')groups.at(-1).push(r);
   else groups.push([r]);
  }
  return `<div class="spread"><h2>人物关系与往来</h2>${pages.length>1?`<div class="row">${pageLink(prev,peek(prev,'← 上组'))} ${small('第 '+(here+1)+' 组，共 '+pages.length+' 组')} ${pageLink(next,peek(next,'下组')+' →')}</div>`:''}</div>
- <p class="small">点日期查看记载，点带下划线的名字看人物生平。${from||until?'有些事只知道大致时间，可能落在所选年份前后。':''}</p>
+ <p class="small">选择日期查看这段往来的记载，选择带下划线的人名阅读对方的生平。${from||until?'有些事只知道大致时间，可能落在所选年份前后。':''}</p>
  <div class="net tielist"><div class="branches">${join(groups,items=>tieItem(p,items,chosen,{from,until},day))}</div></div>
  <div id="edge-note" tabindex="-1">${relationRow(chosen,groups.some(items=>items.length>1&&items.includes(chosen)))}</div>
  ${group('展开这组往来的全部记载',join(groups,items=>relationRow(items[0],items.length>1)))}`
@@ -1021,13 +1022,13 @@ function personPage(){
  const actions=[A('people',{},'← 人物目录'),p.events.length?A('years',{...range,who:id},'在年表中看'):'',p.letters.length?A('letters',{who:id,...range},'读往来书信'):'',p.events.some(k=>ev[k]?.place)?A('map',{...range,who:id,mode:'all'},'看相关地点'):''].join('');
  lastTitle=label;
  const header=`<div class="biohead"><div class="nameline"><h1 id="title">${esc(label)}</h1>${surname}</div>
- <p class="biointro">${esc(facts||personRole(p))}${family}</p>
+ <p class="biointro">${dateParts(facts||personRole(p))}${family}</p>
  <nav class="bioactions" aria-label="相关内容">${actions}</nav></div>`;
  const more=identity+(refs.length?'<div class="readrefs">'+bibliography(refs)+'</div>':'');
  const about=more?group(identity&&refs.length?'其他名字和人物出处':identity?'其他名字与身份':'查阅人物出处',more,false,'aboutfriend identity'):'';
- const filterForm=filter('people',datesRange(from,until)+textin('partner','和谁来往','姓名或法文名',pp[partner]?.name||partner)+select('direction','查看哪些往来',{'':'双方的来往',out:'此人做过的事',in:'对方做过的事'}),{id},'查找');
+ const filterForm=filter('people',datesRange(from,until)+textin('partner','和谁来往','如吕西',pp[partner]?.name||partner)+select('direction','查看哪些往来',{'':'双方的来往',out:'此人做过的事',in:'对方做过的事'}),{id},'查找');
  const left=`<div class="portraitgraph">${relationGraph(p,ties,from,until)}${!ties.length&&p.relations.length?A('people',{id},'查看全部来往 →','backlink'):''}</div>`;
- const right=`<aside class="personaside">${es.length||p.events.length?'<h2>与'+esc(p.name)+'有关的事</h2>'+group('按年份查找',yearlyChart(p.events.map(k=>ev[k]),range,'people',{id}))+paged(es,x=>'<p>'+event(x.id,true)+'</p>',6,'page',desc('这段时间没有找到相关事件。')):''}
+ const right=`<aside class="personaside">${es.length||p.events.length?'<h2>相关事件</h2>'+group('按年份查找',yearlyChart(p.events.map(k=>ev[k]),range,'people',{id}))+paged(es,x=>'<p>'+event(x.id,true)+'</p>',6,'page',desc('这段时间没有找到相关事件。')):''}
  ${ls.length?'<h2>往来书信</h2>'+join(ls.slice(0,5),k=>`<p>${letter(k,true)}</p>`)+(ls.length>5?A('letters',{who:p.id,...range},'查看全部书信 →'):''):''}${!es.length&&!ls.length&&facts?'':!p.events.length&&!ls.length?cite(refs):''}</aside>`;
  return header+(reading?'<div class="biolinks">'+reading+'</div>':'')+'<div class="biofilters">'+about+group('按年代或往来对象查找',filterForm,!!(from||until||partner||direction),'searchmore')+'</div>'+rangeNotice(range)+`<div class="split person">${left}${right}</div>`
 }
@@ -1068,7 +1069,7 @@ const fMonths='janvier fevrier mars avril mai juin juillet aout septembre octobr
 function letterWhen(l){
  if(l.id==='T1-02-0009'||l.id==='LB-1')return '约 1812 年';
  if(l.id==='T1-02-0023')return '1824 年或 1825 年';
- if(l.id==='T4-09-0012')return '1866 年（旧版作 1863 年）';
+ if(l.id==='T4-09-0012')return '1866 年（旧版作1863 年）';
  if(l.id==='MD-97-II')return '1798 年，具体日期存疑';
  const y=l.year,txt=norm(l.dat),m=fMonths.findIndex(a=>txt.includes(a));
  if(!y)return '写信年份不详';
@@ -1087,7 +1088,7 @@ function mailFalls(l,from,until,basis=''){
 }
 function letterItem(l){
  const body=letterSummary(l);
- return A('letter',{id:l.id},`<div class="postmark">${esc(letterWhen(l))}${l.corrected?small('另有日期考订'):''}</div><div><h3>${esc(letterWho(l))}</h3>
+ return A('letter',{id:l.id},`<div class="postmark">${dateLabel(letterWhen(l))}${l.corrected?small('另有日期考订'):''}</div><div><h3>${esc(letterWho(l))}</h3>
  ${body?'<p>'+esc(body)+'</p>':l.dat||l.to?'<p lang="fr">'+esc(cut([!pp[l.recipient]?l.to:'',l.dat].filter(Boolean).join('　'),105))+'</p>':''}
  <small>${esc(mailSource(l))}${l.toc?.url?'　可读法文原信':''}</small></div><span class="forward" aria-hidden="true">→</span>`,'mailrow')
 }
@@ -1104,7 +1105,7 @@ function lettersView(){
  const byWho=(k,t,d='')=>A('letters',{who:k,direction:d},t,who===k&&direction===d?'chosen':'');
  const jumps=`<nav class="plainmenu" aria-label="按写信人与收信人查找">${A('letters',{},'书信选读',!all?'chosen':'')}${byWho('MS','写给儿子莫里斯','in')}${byWho('MD','父亲莫里斯的信','out')}${byWho('CH','肖邦')}${byWho('GFL','福楼拜')}${A('letters',{all:1},'全部书信',state.all&&!who&&!direction&&!st?'chosen':'')}</nav>`;
  const more=select('family','来源',{'':'所有版本',...Object.fromEntries(keys(taglist(val(ll).map(x=>x.family))).map(k=>[k,mailSources[k]||k]))})+select('status','可读内容',{'':'全部',version:'有日期考订',read:'有公开原文'})+select('basis','按哪一年查找',{'':'各版均查',header:'原选本年份',revision:'校订年份'});
- const form=filter('letters',personMenu(who)+select('direction','此人是',{'':'写信人或收信人',out:'写信人',in:'收信人'})+datesRange(from,until)+textin('s','姓名、地名或主题','巴黎、Nohant…')+group('版本和日期',`<div class="row">${more}</div>`,!!(st||family||basis),'subfilter'),{all:1},'查信',false);
+ const form=filter('letters',personMenu(who)+select('direction','通信方向',{'':'不限',out:'写信人',in:'收信人'})+datesRange(from,until)+textin('s','姓名、地名或主题','如巴黎')+group('版本和日期',`<div class="row">${more}</div>`,!!(st||family||basis),'subfilter'),{all:1},'查信',false);
  return head+jumps+form+(all?A('letters',{},'清除条件','backlink'):'')+rangeNotice({from,until})+`<div class="storygrid mailgrid"><div>${paged(list,letterItem,12,'page',missing('这些条件下没有找到书信。可以去掉年份，尝试按另一种拼法查姓名。','letters'))}</div>
  <aside class="asideread"><h2>同名的父亲与儿子</h2><p>写信给母亲玛丽-奥罗尔的${pers('MD','莫里斯·杜邦')}是乔治·桑的父亲。后来，乔治·桑给儿子也取名莫里斯。她从巴黎寄回诺昂的许多家书，就写给${pers('MS','莫里斯·迪德望')}。</p></aside></div>`
 }
@@ -1142,6 +1143,7 @@ function letterView(){
  </aside></div>`
 }
 const whoIntro={
+ VILL:'1850年9月，维耶维耶和乔治·桑的儿子莫里斯·迪德望等人一起去布萨克一带游览。',
  SX:'萨克森元帅名叫莫里斯，是乔治·桑的祖母玛丽的父亲。',
  LU:'吕西是乔治·桑的姨母，母亲苏菲的妹妹。',
  DF:'奥罗尔的祖父。他和玛丽的儿子莫里斯，就是奥罗尔的父亲。',
@@ -1156,25 +1158,25 @@ const whoIntro={
  AC:'在巴黎寄宿时，奥罗尔认阿莉西亚修女做了精神上的母亲。多年以后，桑写自传时，手边还放着她送的《效法基督》。',
  DD:'奥罗尔在巴黎寄宿时，D 小姐教小班的学生。她和一起任教的修女不同，是一位世俗教师。',
  JB:'珍是奥罗尔在巴黎寄宿时的同学，也是她的朋友。',
- A:'乔治·桑原名奥罗尔·杜邦。1832 年，她独自发表《印第安娜》，扉页上的署名是 G. Sand。',
+ A:'乔治·桑原名奥罗尔·杜邦。1832年，她独自发表《印第安娜》，扉页上的署名是 G. Sand。',
  G:'奥罗尔的祖母，诺昂庄园的主人。儿子莫里斯去世后，她把孙女留在诺昂抚养，后来又安排她去巴黎寄宿。',
- S:'苏菲是乔治·桑的母亲。1808 年丈夫去世后，女儿奥罗尔在诺昂跟着祖母长大，苏菲多半住在巴黎。',
+ S:'苏菲是乔治·桑的母亲。1808年丈夫去世后，女儿奥罗尔在诺昂跟着祖母长大，苏菲多半住在巴黎。',
  MD:'奥罗尔的父亲，是一名军人。他在1808年去世时，女儿才四岁。乔治·桑后来把父亲写给祖母的信收进了自传。',
- CD:'1822 年，卡西米尔与奥罗尔结婚。他们生下莫里斯和索朗日。后来两人为分居和财产的处置打过官司。',
+ CD:'1822年，卡西米尔与奥罗尔结婚。他们生下莫里斯和索朗日。后来两人为分居和财产的处置打过官司。',
  MS:'乔治·桑的儿子，也叫莫里斯·桑。他画画、写作，还在诺昂庄园办起了木偶剧场。',
- SO:'乔治·桑的女儿。1847 年，她嫁给雕塑家奥古斯特·克莱桑热。她和母亲在那年夏天激烈争吵过，后来母女仍有来往。',
+ SO:'乔治·桑的女儿。1847年，她嫁给雕塑家奥古斯特·克莱桑热。她和母亲在那年夏天激烈争吵过，后来母女仍有来往。',
  JS:'与奥罗尔合写小说的作家。他们曾共用一个笔名。后来奥罗尔自己写书，仍保留了笔名里的 Sand。',
- MU:'与乔治·桑相恋的诗人。1833 年底，两人同赴意大利。在威尼斯，他们先后病倒了。',
- CH:'波兰作曲家，乔治·桑的伴侣。1838 年，他和桑及她的一双儿女到马略卡岛过冬。此后他多次到诺昂度夏。',
+ MU:'与乔治·桑相恋的诗人。1833年底，两人同赴意大利。在威尼斯，他们先后病倒了。',
+ CH:'波兰作曲家，乔治·桑的伴侣。1838年，他和桑及她的一双儿女到马略卡岛过冬。此后他多次到诺昂度夏。',
  AMAN:'版画家，桑晚年的伴侣。两个人都在同一本记事簿上写过字。要知道一段话出自谁的笔下，还得看当日的笔迹。',
- GFL:'1857 年，小说家福楼拜和乔治·桑在剧场相遇。后来两人互访、通信，争论小说该不该让读者看出作者的感情。',
+ GFL:'1857年，小说家福楼拜和乔治·桑在剧场相遇。后来两人互访、通信，争论小说该不该让读者看出作者的感情。',
  PLX:'思想家，桑和他一起办过《独立评论》。她还为他翻译的《维特》写过序言。',
  DE:'奥罗尔在诺昂的家庭教师，也帮家里管理庄园。祖母去世后，带她深夜去看父亲遗骨的人就是他。',
- AL:'奥罗尔在巴黎寄宿时的教理课老师。刚到校那天，阿利普修女在回廊里安慰过她。女孩们听到修女去世的消息，已经是 1819 年了。',
+ AL:'奥罗尔在巴黎寄宿时的教理课老师。刚到校那天，阿利普修女在回廊里安慰过她。女孩们听到修女去世的消息，已经是 1819年了。',
  EL:'奥罗尔在寄宿学校的朋友。听说阿利普修女去世时，埃莉莎当场倒了下去。',
  LCAL:'莫里斯·迪德望的妻子，乔治·桑的儿媳。她和莫里斯的长女也叫奥罗尔。',
  AUS:'乔治·桑的孙女，莫里斯和莉娜的长女。她和祖母有同一个名字。',
- CLG:'为桑和女儿索朗日做过胸像的雕塑家。1847 年，他与索朗日结婚，成了桑的女婿。',
+ CLG:'为桑和女儿索朗日做过胸像的雕塑家。1847年，他与索朗日结婚，成了桑的女婿。',
  PVIA:'歌唱家，乔治·桑的朋友。桑曾为她写过乐评，文章里用的是她的本姓加西亚。',
  FR:'乔治·桑的朋友。桑在给他的信里讲过自己带着病人离开马略卡岛的经过。',
  PROL:'乔治·桑曾为她向当局求情。可以从桑的信和当时的案卷中对照两人的经历。',

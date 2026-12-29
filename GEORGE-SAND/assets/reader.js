@@ -18,31 +18,33 @@ function keyword(){
  const mail=val(ll).filter(l=>includes(q,letterWho(l),l.person,l.to,letterSummary(l),letterWhen(l)));
  const results=[
   ['人物','people',people,p=>pers(p.id,cardName(p.id))+desc(whoIntro[p.id]||personRole(p)),{s:q}],
-  ['地点','map',places,p=>A('map',{id:p.id,who:p.events.some(k=>ev[k].here.includes('A'))?'A':'',mode:p.events.some(k=>ev[k].here.includes('A'))?'there':'all'},esc(placeName(p)),'inline')+desc(p.fr),{mode:'all',s:q}],
+  ['地点','map',places,p=>A('map',{id:p.id,who:p.events.some(k=>ev[k].here.includes('A'))?'A':'',mode:p.events.some(k=>ev[k].here.includes('A'))?'there':'all'},esc(placeName(p)),'inline')+ (p.fr?'<p class="origtitle" lang="fr">'+esc(p.fr)+'</p>':''),{mode:'all',s:q}],
   ['作品','works',books,bookHit,{s:q}],
   ['生平','years',moments,e=>event(e.id,true),{all:1,s:q}],
-  ['书信','letters',mail,m=>A('letter',{id:m.id},esc(letterWhen(m)+'　'+letterWho(m)),'inline')+desc(letterSummary(m)),{all:1,s:q}]
+  ['书信','letters',mail,m=>A('letter',{id:m.id},datedLabel(letterWhen(m),letterWho(m)),'inline')+desc(letterSummary(m)),{all:1,s:q}]
  ].filter(a=>a[2].length);
  if(/^18[0-9]{2}$/.test(q)&&eraFor(q))results.unshift(['年表','years',[q],year=>A('years',{year},year+' 年的生平 →','inline'),{}]);
  const head=heading('搜索','“'+q+'”');
  if(!results.length)return head+missing('没有找到相关的记录。可以试试姓氏、法文名或更短的书名。','home');
+ const peopleFirst=people.some(p=>norm(p.name)===norm(q)||norm(p.fr)===norm(q));
+ if(!peopleFirst&&books.some(b=>[b.name,b.fr].some(t=>norm(t)===norm(q))))results.sort((a,b)=>Number(b[1]==='works')-Number(a[1]==='works'));
  return head+'<div class="findresults">'+join(results,([title,kind,rows,item,args])=>{
   const max=kind==='works'?15:5;
-  return `<section><h2>${title}</h2>${join(rows.slice(0,max),i=>'<div class="entry">'+item(i)+'</div>')}${rows.length>max?A(kind,args,'在'+title+'中继续查找 →','backlink'):''}</section>`
+  return `<section><h2>${title} <span class="resultcount">${num(rows.length)} 条</span></h2>${join(rows.slice(0,max),i=>'<div class="entry">'+item(i)+'</div>')}${rows.length>max?A(kind,args,'在'+title+'中继续查找 →','backlink'):''}</section>`
  })+'</div>'
 }
 function home(){
  lastTitle='乔治·桑的生平与作品';
  const pic='https://www.parismuseescollections.paris.fr/fr/musee-de-la-vie-romantique/oeuvres/portrait-de-george-sand-5';
  return `<section class="portraitintro">
- <figure><img src="assets/D8964.jpg" width="454" height="585" alt="夏庞蒂耶笔下的乔治·桑，深色卷发垂在肩上"><figcaption>${ext(pic,'夏庞蒂耶绘，1838 年初')}<br>巴黎浪漫生活博物馆藏</figcaption></figure>
- <div class="personname"><div class="lived" lang="fr">George Sand <span>1804 – 1876</span></div><h1 id="title">乔治·桑</h1></div>
- <div class="lifewelcome"><p>1832 年，巴黎的读者在${A("works",{id:"indiana"},"《印第安娜》","inline")}的扉页上读到一个新名字，G. Sand。写这部小说的奥罗尔·杜邦已经是两个孩子的母亲。她从此以乔治·桑为笔名，靠写作养活自己。</p>
+ <figure><img src="assets/D8964.jpg" width="454" height="585" alt="夏庞蒂耶笔下的乔治·桑，深色卷发垂在肩上"><figcaption>${ext(pic,'夏庞蒂耶绘，1838年初')}<br>巴黎浪漫生活博物馆藏</figcaption></figure>
+ <div class="personname"><div class="lived" lang="fr">George Sand <span>1804–1876</span></div><h1 id="title">乔治·桑</h1></div>
+ <div class="lifewelcome"><p><span class="datepart">1832年</span>，巴黎的读者在${A("works",{id:"indiana"},"《印第安娜》","inline")}的扉页上读到一个新名字，G. Sand。写这部小说的奥罗尔·杜邦已经是两个孩子的母亲。她从此以乔治·桑为笔名，靠写作养活自己。</p>
  <p>此后四十多年，她把故乡贝里的田野写进小说，为巴黎的剧院写戏，在革命中为共和国撰稿。到了晚年，她仍在信里同${pers("GFL","福楼拜")}争论，作家该不该让读者看出自己的爱憎。</p>
  <div class="row actions">${A('years',{},'读她的一生　→','primary')}${A('map',{},'沿地图看她的足迹','outline')}</div>
  </div></section>
  <section class="homebody"><div class="subline"><h2>从童年到晚年</h2>${A('works',{},'按作品阅读 →')}</div>
- <div class="doorlist">${join(eras,t=>A('years',{era:t.from},`<div class="spanlabel">${t.from} – ${t.to}</div><div><h3>${esc(t.title)}</h3><p>${esc(t.intro)}</p></div><span aria-hidden="true">→</span>`,'lifedoor'))}</div></section>
+ <div class="doorlist">${join(eras,t=>A('years',{era:t.from},`<div class="spanlabel">${t.from}–${t.to}</div><div><h3>${esc(t.title)}</h3><p>${esc(t.intro)}</p></div><span aria-hidden="true">→</span>`,'lifedoor'))}</div></section>
  <section class="browsehome"><h2>从她身边的人和事读起</h2>
  <div class="pathgrid">${join(pathsHome,([r,o,t,s])=>A(r,o,`<h3>${t} <span aria-hidden="true">→</span></h3><p>${s}</p>`,'routecard'))}</div></section>`
 }
@@ -61,6 +63,7 @@ function render(){
  $('#find input').value=route==='search'?state.q||'':'';
  lastTitle='';main.className='wrap '+route;
  main.innerHTML=pageCopy(views[route]());
+ keepPunctuation(main);
  doc.title=displayText(lastTitle||docs[route]||'乔治·桑')+(route==='home'?'':'　乔治·桑');
  const current=location.hash;
  const keepScroll=route===previousRoute&&(

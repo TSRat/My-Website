@@ -1,6 +1,6 @@
 /* 作品目录 */
 main.works .booktabs{gap:0 var(--u8);margin-bottom:var(--u6)}
-.booktabs span{margin-left:var(--u2);font:400 var(--ui)/1.4 Georgia,serif;font-variant-numeric:tabular-nums;color:var(--quiet)}
+.booktabs span{margin-left:var(--u2);font:400 var(--ui)/1.5 var(--sans);font-variant-numeric:tabular-nums;color:var(--quiet)}
 main.works .bookbrowser{grid-template-columns:minmax(12rem,20%) minmax(0,1fr);gap:var(--u10)}
 .bookbrowser>section,.bookbrowser>aside{min-width:0}
 .bookbrowser>section{container:booklist / inline-size}
@@ -28,7 +28,7 @@ main.works .bookbrowser{grid-template-columns:minmax(12rem,20%) minmax(0,1fr);ga
 .bookbrowser .booksummary:has(+.pager){min-height:0;margin:0}
 .bookbrowser .result{border-top:1px solid var(--pine);margin:0}
 .workline{display:grid;grid-template-columns:6.5rem minmax(0,1.1fr) minmax(0,1.4fr) 6rem 1.25rem;gap:var(--u4);align-items:center;min-height:76px;padding:var(--u3) var(--u2);border-bottom:1px solid var(--rule);color:var(--pine);line-height:1.55}
-.workyear{color:var(--rust);font:400 var(--body)/1.6 Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.workyear{color:var(--rust);font:400 var(--body)/1.6 var(--sans);font-variant-numeric:lining-nums tabular-nums}
 .workname{font:700 var(--lead)/1.55 var(--serif)}
 .workfr{color:var(--ink);font:400 var(--body)/1.5 Georgia,serif}
 .workkind,.workline small{display:block;font:400 var(--ui)/1.5 var(--sans);color:var(--quiet)}
@@ -104,7 +104,7 @@ main.works .heading .muted[lang=fr]{font:400 var(--lead)/1.55 Georgia,serif}
 
 /* 作品简介、细读和篇目 */
 .workline{row-gap:var(--u1)}
-.workpreview{grid-column:2/5;grid-row:2;color:var(--ink);font:400 var(--body)/1.8 var(--serif)}
+.workpreview{grid-column:2/5;grid-row:2;color:var(--ink);font:400 var(--body)/1.8 var(--sans)}
 .workarticle .bookintro,.workarticle .closeguide{max-width:36em}
 .workarticle .bookintro{margin:0;line-height:1.95}
 .workarticle .closeguide h2{margin-bottom:var(--u2)}
@@ -142,4 +142,16 @@ main.works .heading .muted[lang=fr]{font:400 var(--lead)/1.55 Georgia,serif}
 @media print{
  .bookcontents:has(.partstitle input:checked) .partbody p{display:block}
  .readjumps,.partstitle label{display:none}
+}
+
+/* 作品搜索沿用目录的题名、原题、年代和摘要顺序。 */
+.bookhit h3{margin:0;line-height:1.55}
+.hitmeta,.resultcount{font:400 var(--ui)/1.55 var(--sans);font-variant-numeric:tabular-nums;color:var(--quiet)}
+.hitmeta{display:flex;flex-wrap:wrap;gap:var(--u1) var(--u3);margin-block:var(--u1)}
+.hitmeta>span:first-child{color:var(--rust)}
+.bookhit>p.muted{color:var(--ink);font:400 var(--body)/1.8 var(--sans);text-wrap:pretty}
+.resultcount{display:inline-block;margin-inline-start:var(--u1)}
+@container booklist (max-width:19rem){
+ .booktools{grid-template-columns:minmax(0,1fr)}
+ .workline{gap:var(--u1)}
 }

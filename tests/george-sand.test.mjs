@@ -56,7 +56,7 @@ test("the atlas puts the shared caption beside the map, outside every place narr
   assert.match(map, /class="mapfoot">\s*<p class="mapcaption">圆点标出/);
   assert.match(map, /<details class="mapcredit"><summary>图例与来源/);
   assert.doesNotMatch(map, />ES<|今址\s*ES/);
-  const story = text(map.split('<aside id="site"')[1]);
+  const story = text(map.split('<aside id="site"')[1].replace(/<span class="datepart">([^<]+)<\/span>(至)?(?:<wbr>)?/g, "$1$2"));
   assert.equal(story.match(/1808年5月至7月/g)?.length, 1);
   assert.match(story, /母亲.*父亲.*缪拉.*白兔/);
   assert.match(map, /fr\.wikisource\.org\/wiki\/Histoire_de_ma_vie/);
@@ -111,7 +111,7 @@ test("the six volumes have distinct direct links and print references are useful
   const first = page("letter", {id: "T1-02-0009"});
   assert.match(first, /在维基文库读法文原信/);
   for (const letter of [first, page("letter", {id: "LB-1"})]) {
-    assert.match(letter, /约 1812 年/);
+    assert.match(letter, /class="datepart">约1812年<\/span>/);
     assert.match(letter, /卢班编《通信集》时，在这个年份旁加了问号/);
   }
   assert.equal(data.events.Y3315.event, "卡西米尔带儿子莫里斯来到巴黎");
@@ -298,4 +298,42 @@ test("each account keeps the two people in their roles, whichever person the rea
   const items=Object.values(data.relations);
   assert.ok(items.length>=2300);
   assert.deepEqual(items.filter(r=>!inspect(r)).map(r=>r.id),[]);
+});
+
+test("dates in lists stay with their units and keep evidence of uncertainty", () => {
+  const dateText = html => html.replace(/<[^>]+>/g, "");
+  const stage = page("years", {era:"1831"});
+  assert.match(stage, /class="datepart">1831年9月<\/span>至<wbr><span class="datepart">11月<\/span>/);
+  const sophie = page("people", {id:"S"});
+  assert.ok((sophie.match(/class="datepart">1773年<wbr>7月26日/g)||[]).length >= 2);
+  assert.match(dateText(sophie), /1808年丈夫去世后/);
+  const doubt = runInContext("dateLabel(letterWhen(ll['MD-97-II']))", ctx);
+  assert.equal(dateText(doubt), "1798年，具体日期存疑");
+  for (const [id, label] of [["MD-97-II", "1798年，具体日期存疑"], ["T1-02-0023", "1824年或1825年"], ["T4-09-0012", "1866年（旧版作1863年）"]]) {
+    const stamp = page("letter", {id}).match(/<div class="overline">([^]*?)<\/div>/);
+    assert.equal(dateText(stamp[1]), label);
+  }
+  assert.equal(dateText(runInContext("dateLabel('约 1812 年或 1813 年')", ctx)), "约1812年或1813年");
+  assert.equal(dateText(runInContext("dateLabel('1842 年 2 月 至 1843 年 3 月 25 日')", ctx)), "1842年2月至1843年3月25日");
+  assert.doesNotMatch(runInContext("dateLabel('1842 年<img>')", ctx), /<img>/);
+  assert.doesNotMatch(page("event", {id:"C02"}), /href="#event\?id=C02"/);
+});
+
+test("search gives an original title, date and context separate from the link label", () => {
+  const hits = page("search", {q:"Indiana"});
+  assert.match(hits, /<h3><a [^>]*href="#works\?id=indiana[^"]*"[^>]*>《印第安娜》<\/a><\/h3>/);
+  assert.match(hits, /<p class="origtitle" lang="fr">Indiana<\/p>/);
+  assert.match(hits, /class="hitmeta"><span>1832<\/span>/);
+  assert.match(hits, /<h2>作品 <span class="resultcount">/);
+  assert.match(page("search",{q:"鸡毛掸子"}), /收有《灰尘仙子》/);
+  assert.match(page("search",{q:"莫里斯"}), /class="datedlink"/);
+  assert.doesNotMatch(page("works",{}), /class="overline">乔治·桑/);
+  assert.doesNotMatch(page("search",{q:'<img onerror="1">'}), /<img onerror/);
+});
+
+test("long filter labels keep their underlying keys and a matching visible caption", () => {
+  const letters = page("letters",{family:"卢班引来信"});
+  assert.ok(letters.includes('<option value="卢班引来信" selected>卢班在《通信集》中引用的来信</option>'));
+  assert.ok(letters.includes('<span class="selection" aria-hidden="true">卢班在《通信集》中引用的来信</span>'));
+  assert.match(page("search",{q:"莫里斯"}), /乔治·桑的儿子莫里斯·迪德望/);
 });
